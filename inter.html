@@ -12,7 +12,6 @@
   --ink: #051f45;
   --paper: #f2c4cd;
   --faint: rgb(5 31 69 / 30%);
-  --accent: #0840c4;
   --bar: 0px;
   --window: 100vh;
   --screen: calc(var(--window) - var(--bar));
@@ -43,7 +42,7 @@ a,button:enabled { cursor:pointer }
 .skip:focus { transform:none }
 h1,h2,.display { font-family:var(--heading); font-size:var(--title-size); font-weight:var(--weight); letter-spacing:var(--spacing); line-height:var(--leading); overflow-wrap:break-word }
 
-strong { font-family:var(--heading); font-weight:700; color:var(--accent); letter-spacing:-.025em }
+strong { font-family:var(--heading); font-weight:700; color:var(--ink); letter-spacing:-.025em }
 .wrap { width:min(calc(100% - 2 * var(--gutter)),1580px); margin-inline:auto }
 .pill {
   display:inline-flex; align-items:center; justify-content:space-between; gap:32px;
@@ -260,11 +259,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 }
 .lily-options button[aria-pressed="true"] { color:white }
 .lily-options button[aria-pressed="true"]::before { background:var(--ink) }
-.lily-tools :focus-visible { outline-offset:-1px; outline-color:var(--accent); border-radius:32px }
+.lily-tools :focus-visible { outline-offset:-1px; outline-color:var(--ink); border-radius:32px }
 .lily-clean { min-width:44px; height:44px; justify-content:center; margin-left:auto; gap:10px }
 @media (hover:hover) {
   .lily-options button[aria-pressed="false"]:hover::before { background:#f6e8ea }
-  .lily-clean:hover { color:var(--accent) }
+  .lily-clean:hover span { text-decoration:underline; text-underline-offset:.2em }
 }
 @media (max-width:760px) {
   :root.with-choices { --bar:50px }
@@ -273,9 +272,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .lily-clean span { display:none }
   .lily-clean { margin-right:-6px }
 }
+@media (max-width:465px) {
+  .lily-tools .legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .lily-tools { gap:0; width:calc(100% - 18px) }
+  .lily-options button { padding-inline:11px; white-space:nowrap }
+}
 @media (max-width:359px) {
-  .lily-tools { gap:5px }
-  .lily-options button { padding-inline:9px }
+  .lily-tools { font-size:12px; width:calc(100% - 12px) }
+  .lily-options button { padding-inline:7px }
 }
 
 @media (min-width:1041px) {
@@ -287,20 +291,17 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 }
 /* Open contours are drawn in the coordinate system of the second flower. */
 .lily { aspect-ratio:320/286 }
-[data-lily="outline"] .lily { color:var(--accent) }
 [data-lily="outline"] .lily-corner {
-  color:#fff7ef;
-  transform:translate(12%,20%) rotate(-13deg);
-  filter:drop-shadow(0 0 .7px #051f45) drop-shadow(0 1px 2px rgb(5 20 43 / 65%))
+  transform:translate(12%,20%) rotate(-13deg)
 }
-[data-lily="outline"] .lily-mast { transform:none }
-[data-lily="outline"] .lily .tepal,[data-lily="outline"] .lily .filaments {
+:is([data-lily="outline"],[data-lily="botanical"]) .lily-mast { transform:none }
+:is([data-lily="outline"],[data-lily="botanical"]) .lily .tepal,:is([data-lily="outline"],[data-lily="botanical"]) .lily .filaments {
   transform-origin:483px 609px
 }
-[data-lily="outline"] .petal-left-back { --fold:38deg }
-[data-lily="outline"] .petal-right-back { --fold:-44deg }
-[data-lily="outline"] .petal-left { --fold:79deg }
-[data-lily="outline"] .petal-right { --fold:-91deg }
+:is([data-lily="outline"],[data-lily="botanical"]) .petal-left-back { --fold:38deg }
+:is([data-lily="outline"],[data-lily="botanical"]) .petal-right-back { --fold:-44deg }
+:is([data-lily="outline"],[data-lily="botanical"]) .petal-left { --fold:79deg }
+:is([data-lily="outline"],[data-lily="botanical"]) .petal-right { --fold:-91deg }
 /* Keep the curves crisp when the same illustration is printed at icon size. */
 .lily .drawing { stroke-width:13 }
 .lily .drawing .vein { stroke-width:8 }
@@ -330,6 +331,55 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     to { stroke-dasharray:1 1; stroke-dashoffset:0 }
   }
 }
+/* One ink colour for the outline and all of the solid print details. */
+:is([data-lily="outline"],[data-lily="botanical"]) .lily { color:var(--ink) }
+:is([data-lily="outline"],[data-lily="botanical"]) .lily-corner {
+  filter:drop-shadow(0 0 1px #fff3f0) drop-shadow(0 0 1px #fff3f0)
+}
+.lily .drawing .ink { stroke:none; fill:currentColor }
+[data-lily="botanical"] .lily-corner { transform:translate(6%,16%) }
+[data-lily="botanical"] .lily-contact { transform:scaleX(-1) }
+[data-lily="botanical"] .lily-mast .drawing {
+  transform:translate(114px,92px) scale(.803);
+  stroke-width:23
+}
+.lily .foliage { stroke-width:12; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round }
+.lily .foliage .cut { stroke:var(--paper); stroke-width:8 }
+.lily .foliage .rib { stroke-width:7.5 }
+.lily .foliage .vine { stroke-width:14 }
+.lily-mast .foliage { transform:translate(97px,89px) scale(.80); stroke-width:22 }
+.lily-mast .foliage .vine { stroke-width:24 }
+.lily-corner .foliage { stroke-width:8 }
+.lily-corner .foliage .vine { stroke-width:9 }
+.lily-corner .foliage .rib,.lily-corner .foliage .cut { stroke-width:5.2 }
+@media (max-width:760px) {
+  [data-lily="botanical"] .lily-corner {
+    width:min(35vw,29vh,202px); transform:translate(4%,18%)
+  }
+  [data-lily="botanical"] .lily-corner .drawing { stroke-width:11.5 }
+  .lily-corner .foliage { stroke-width:10 }
+  .lily-corner .foliage .vine { stroke-width:11 }
+  .lily-corner .foliage .rib { stroke-width:6.5 }
+}
+@media (max-width:760px) and (max-height:675px) {
+  [data-lily="botanical"] .lily-corner { width:min(31vw,30vh) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .motion .lily.appearing .vine path {
+    animation:trace-petal 1.35s cubic-bezier(.33,.56,.25,1) calc(var(--bloom-start,0ms) + 60ms) backwards
+  }
+  .motion .lily.appearing .leaves {
+    transform-box:fill-box;
+    transform-origin:left center;
+    animation:leaf-unfurl 1.35s cubic-bezier(.2,.62,.24,1) calc(var(--bloom-start,0ms) + 320ms) backwards
+  }
+  .motion .lily-mast.appearing .leaves { transform-origin:center bottom }
+  .motion .lily-corner.appearing .leaves { transform-origin:75% 78% }
+  @keyframes leaf-unfurl {
+    from { opacity:0; transform:scale(.88,.52) }
+    to { opacity:1; transform:scale(1) }
+  }
+}
 </style>
 </head>
 <body>
@@ -339,6 +389,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   <div class="wrap lily-tools">
     <span class="legend" id="lily-label">Лилии</span>
     <div class="lily-options" role="group" aria-labelledby="lily-label">
+      <button type="button" data-lily-choice="botanical" aria-pressed="false">С узором</button>
       <button type="button" data-lily-choice="outline" aria-pressed="false">Контурные</button>
       <button type="button" data-lily-choice="color" aria-pressed="false">Цветные</button>
     </div>
@@ -816,29 +867,137 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   </div></div>
 </section>
 </main>
+<template id="leaf-studies">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g class="ornament">
+    <g class="vine">
+      <path pathLength="1" d="M870 627C1154 615 1174 262 1488 305C1720 337 1849 712 2134 580C2224 538 2264 473 2294 412"/>
+      <path pathLength="1" d="M1161 457C1318 306 1621 373 1559 574C1524 688 1353 672 1368 567C1376 511 1449 496 1474 550"/>
+      <path pathLength="1" d="M1398 302C1504 120 1757 126 1866 245"/>
+      <path pathLength="1" d="M1661 395C1831 552 1955 297 2101 344"/>
+      <path pathLength="1" d="M1653 386C1800 581 1780 772 2019 753"/>
+    </g>
+    <g class="leaves">
+      <path d="M1011 583C1092 572 1185 452 1327 515C1225 499 1176 641 1011 583Z"/>
+      <path class="rib" d="M1011 583C1127 607 1198 498 1327 515"/>
+      <path fill="currentColor" d="M1025 573C1038 457 959 327 1006 193C987 307 1130 401 1025 573Z"/>
+      <path class="cut" d="M1034 524Q1058 434 1017 336"/>
+      <path d="M1138 480C1214 392 1112 205 1282 79C1153 222 1292 311 1138 480Z"/>
+      <path class="rib" d="M1138 480C1244 306 1144 258 1282 79"/>
+      <path d="M1234 359Q1265 190 1449 152C1370 205 1381 300 1234 359Z"/>
+      <path class="rib" d="M1234 359Q1344 214 1408 182"/>
+      <path fill="currentColor" d="M1517 201Q1604 83 1786 101Q1621 111 1577 176Z"/>
+      <path fill="currentColor" d="M1489 306Q1676 206 1788 342Q1709 285 1662 311Q1605 334 1489 306Z"/>
+      <path class="cut" d="M1542 298Q1628 269 1707 296"/>
+      <path d="M1731 577C1649 545 1673 729 1463 821C1630 811 1672 753 1731 577Z"/>
+      <path class="rib" d="M1731 577Q1647 782 1463 821"/>
+      <path fill="currentColor" d="M1685 730C1723 767 1710 818 1583 905C1736 867 1778 824 1685 730Z"/>
+      <path d="M1854 430C1954 383 1964 466 2101 402C1977 512 1919 437 1854 430Z"/>
+      <path fill="currentColor" d="M1910 395C1975 277 2046 336 2133 241Q2066 355 1910 395Z"/>
+      <path d="M1987 610C2126 558 2181 579 2224 443C2135 568 2108 474 1987 610Z"/>
+      <path class="rib" d="M1987 610Q2042 566 2118 543"/>
+      <path fill="currentColor" d="M1871 560C1970 613 2036 653 2138 657C1984 714 1944 648 1871 560Z"/>
+      <path d="M2011 753C2125 662 2219 765 2313 618Q2232 781 2011 753Z"/>
+      <path class="rib" d="M2024 754Q2213 731 2262 678"/>
+      <path class="bud" d="M1849 229C1881 209 1932 202 1979 247C1959 246 1949 280 1917 287Q1886 298 1849 229Z"/>
+      <path class="rib" d="M1849 229C1885 261 1938 239 1979 247"/>
+      <path fill="currentColor" d="M1868 219L1914 245Q1878 256 1873 275L1849 229Z"/>
+      <path class="bud" d="M2286 432C2225 352 2297 262 2377 240C2338 329 2396 382 2286 432Z"/>
+      <path class="rib" d="M2286 432Q2275 329 2377 240M2286 432L2329 342"/>
+      <path fill="currentColor" d="M2286 432C2250 413 2251 366 2249 345L2291 397L2345 378Z"/>
+      <path fill="currentColor" d="M1474 550Q1440 537 1458 518Q1484 509 1488 532Q1492 546 1474 550Z"/>
+      <path fill="currentColor" d="M2102 344C2137 302 2216 297 2228 299Q2160 371 2102 344Z"/>
+    </g>
+  </g>
+  <g class="spray">
+    <g class="vine">
+      <path pathLength="1" d="M870 577C1148 324 657 144 782 -107Q822 -190 910 -233"/>
+      <path pathLength="1" d="M831 173C688 34 658 -165 492 -218"/>
+      <path pathLength="1" d="M781 83C605 -142 395 68 297 -126"/>
+      <path pathLength="1" d="M373 707C112 838 -108 559 -345 610C-437 628 -488 759 -672 720"/>
+      <path pathLength="1" d="M135 733C-46 758 -132 546 -107 389Q-96 318 -48 259"/>
+      <path pathLength="1" d="M4 688C-212 556 -207 275 -330 263C-477 248 -465 420 -371 397Q-312 382 -352 338"/>
+    </g>
+    <g class="leaves">
+      <path d="M934 279C944 205 863 115 954 -95C921 51 1041 157 934 279Z"/>
+      <path class="rib" d="M934 279Q961 132 932 55"/>
+      <path fill="currentColor" d="M808 134C725 -25 557 51 486 -112C530 69 627 3 703 129Q759 201 808 134Z"/>
+      <path class="cut" d="M767 138Q722 67 638 28"/>
+      <path d="M757 -2C682 -129 799 -266 686 -430C727 -250 593 -136 757 -2Z"/>
+      <path class="rib" d="M752 -6C666 -131 747 -193 697 -364"/>
+      <path fill="currentColor" d="M636 -117Q580 -187 603 -347Q658 -219 636 -117Z"/>
+      <path class="bud" d="M501 -215C468 -279 370 -203 317 -303Q282 -217 357 -190C435 -172 481 -180 501 -215Z"/>
+      <path class="rib" d="M503 -213Q359 -198 317 -303"/>
+      <path fill="currentColor" d="M508 -214L425 -243L466 -212L425 -184Z"/>
+      <path d="M493 -35C355 -60 295 118 160 4Q267 68 329 -9Q382 -62 493 -35Z"/>
+      <path fill="currentColor" d="M293 -125Q185 -137 167 -239Q252 -226 293 -125Z"/>
+      <path class="bud" d="M866 -198C814 -356 985 -418 975 -529C1044 -409 1019 -275 866 -198Z"/>
+      <path class="rib" d="M866 -198C865 -319 1000 -375 975 -529M876 -213Q975 -305 980 -376"/>
+      <path fill="currentColor" d="M866 -198Q841 -233 832 -308L879 -244L955 -268Z"/>
+      <path d="M186 726C77 677 -53 838 -244 743C-27 774 28 615 186 726Z"/>
+      <path class="rib" d="M181 727Q142 702 47 736"/>
+      <path d="M-59 656C-86 536 -38 458 38 408C-23 504 37 543 -59 656Z"/>
+      <path class="rib" d="M-59 656Q-15 573 -14 517"/>
+      <path fill="currentColor" d="M-89 527C-95 412 -215 354 -196 126C-242 267 -196 401 -89 527Z"/>
+      <path class="cut" d="M-112 481Q-175 384 -183 306"/>
+      <path class="bud" d="M-59 276C-124 208 -91 98 99 37C-2 137 81 206 -59 276Z"/>
+      <path class="rib" d="M-59 276C-89 184 26 101 99 37M-57 259Q-11 195 -11 145"/>
+      <path fill="currentColor" d="M-59 276Q-95 257 -118 192L-57 242L4 220Z"/>
+      <path fill="currentColor" d="M-207 611Q-353 519 -560 536Q-410 444 -316 521Z"/>
+      <path d="M-152 525C-212 481 -299 535 -502 396Q-310 458 -268 428Q-215 393 -152 525Z"/>
+      <path class="rib" d="M-152 525C-237 438 -326 489 -502 396"/>
+      <path fill="currentColor" d="M-353 339C-326 352 -322 321 -333 313C-348 303 -364 326 -353 339Z"/>
+      <path d="M-392 634Q-566 613 -714 511Q-567 692 -392 634Z"/>
+      <path class="rib" d="M-392 634Q-568 640 -714 511"/>
+      <path fill="currentColor" d="M-659 722Q-756 754 -889 666C-795 668 -732 622 -659 722Z"/>
+      <path d="M-441 661C-543 826 -683 737 -746 843C-601 796 -539 896 -441 661Z"/>
+      <path class="rib" d="M-441 661Q-507 790 -676 802"/>
+    </g>
+  </g>
+  <g class="crest">
+    <g class="vine">
+      <path pathLength="1" d="M327 815C129 815 -46 687 -38 469M536 834C920 958 1089 735 1066 478"/>
+    </g>
+    <g class="leaves">
+      <path fill="currentColor" d="M37 684Q-180 654 -153 376Q-43 550 37 684Z"/>
+      <path d="M-32 496C-194 370 -32 160 -106 14C26 146 -60 258 -32 496Z"/>
+      <path fill="currentColor" d="M315 816C149 801 134 659 93 680Q123 780 315 816Z"/>
+      <path d="M194 793Q48 762 -109 846Q35 854 81 935Q88 846 194 793Z"/>
+      <path fill="currentColor" d="M832 857C917 815 950 729 934 588Q1012 767 832 857Z"/>
+      <path d="M1033 705Q1102 422 1244 382Q1181 571 1033 705Z"/>
+      <path fill="currentColor" d="M1066 492C987 300 1154 193 1116 26Q1242 268 1066 492Z"/>
+      <path d="M966 805Q1063 798 1237 710Q1109 891 966 805Z"/>
+    </g>
+  </g>
+</svg>
+</template>
 <template id="outline-lily">
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" color="#0840c4">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" color="#051f45">
   <g class="drawing" stroke="currentColor" stroke-width="5.3" stroke-linejoin="round" stroke-linecap="round">
     <g class="tepal petal-left-back">
       <path class="edge" pathLength="1" d="M205 414C172 376 176 328 112 285Q102 263 72 256Q94 251 113 241C150 144 297 215 354 280"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M108 242C145 221 239 223 335 370C231 246 178 253 108 242Z"/>
       <path d="M72 256Q76 272 108 286M112 241C135 225 179 231 215 257"/>
       <path class="vein" stroke-width="3.1" d="M114 242C214 223 300 357 355 414M239 395C226 351 201 306 158 284M329 337Q282 275 229 247"/>
       <path class="hair" stroke-width="2.4" d="M205 339Q238 373 256 403M186 213Q228 208 272 241"/>
     </g>
     <g class="tepal petal-right-back">
       <path class="edge" pathLength="1" d="M629 306C721 218 881 197 927 317C962 324 980 360 935 400C941 378 930 330 907 323C847 317 795 402 728 460"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M619 439C733 319 841 277 908 322C816 280 702 403 619 439Z"/>
       <path d="M907 323Q913 314 927 317M894 311C822 282 744 333 678 384"/>
       <path class="vein" stroke-width="3.1" d="M584 486C664 388 752 288 868 304M666 337Q745 258 833 257M718 418Q785 346 850 328M950 356Q951 379 935 400"/>
       <path class="hair" stroke-width="2.4" d="M695 337Q741 293 806 280M632 426L669 394M921 322Q948 331 948 345"/>
     </g>
     <g class="tepal petal-front">
       <path class="edge" pathLength="1" d="M331 641C279 705 302 843 326 899C342 935 378 952 397 935Q403 945 414 910C439 838 460 771 501 730Q527 705 540 662"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M395 934C332 874 323 702 417 650C333 745 401 865 395 934Z"/>
       <path d="M397 935C390 920 376 904 374 880M390 910Q378 884 380 860"/>
       <path class="vein" stroke-width="3.3" d="M470 628C391 668 348 805 383 908M349 869Q311 709 406 653M493 672C467 719 417 784 409 849"/>
       <path class="hair" stroke-width="2.5" d="M391 782Q402 730 432 695M328 809Q319 751 335 705M404 884L414 844"/>
     </g>
     <g class="tepal petal-crown">
       <path class="edge" pathLength="1" d="M351 325C338 226 432 -6 546 81C575 80 585 53 602 96C634 178 643 325 611 408C585 478 533 506 510 587"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M554 81C512 117 493 207 496 265C513 216 512 151 554 81Z"/>
       <path d="M366 379Q373 403 394 427M552 80Q526 95 518 126M406 440Q442 484 456 522"/>
       <path class="vein" stroke-width="3.3" d="M459 272C469 207 481 124 536 81M563 106C532 182 524 218 515 279M395 241Q418 120 480 84M527 451Q589 337 599 211"/>
       <path class="hair" stroke-width="2.4" d="M401 177Q417 121 463 94M425 228Q438 157 464 128M487 230L511 147M559 293Q583 197 582 131M551 422L581 356"/>
@@ -846,6 +1005,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     </g>
     <g class="tepal petal-left">
       <path class="edge" pathLength="1" d="M454 599C426 640 317 647 253 638C185 649 178 615 126 615C87 615 62 639 40 667L44 645C-24 537 127 365 284 425C377 459 415 511 454 599Z"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M44 645C67 524 192 473 334 543C203 501 80 558 44 645Z"/>
       <path d="M45 652C55 550 214 512 337 548M44 645Q41 616 53 586"/>
       <path class="vein" stroke-width="3.1" d="M65 576C136 480 280 517 402 566M99 493C176 427 263 435 337 490M152 590Q225 547 308 565M223 618Q305 616 369 588M254 586Q318 569 381 571"/>
       <path class="hair" stroke-width="2.4" d="M97 602Q134 571 217 559M178 479C246 471 310 503 354 528M279 628Q342 623 388 597M88 549Q123 521 162 518"/>
@@ -853,6 +1013,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     </g>
     <g class="tepal petal-right">
       <path class="edge" pathLength="1" d="M487 609C543 531 571 442 691 451C799 459 908 624 873 719Q864 748 837 754Q839 785 812 769L833 753C783 699 724 703 691 682C643 667 647 722 520 654Q482 633 487 609Z"/>
+      <path class="ink" stroke="none" fill="currentColor" d="M832 752C796 625 728 588 592 568C763 567 840 676 832 752Z"/>
       <path d="M837 754C868 669 739 550 588 569M837 751Q825 649 724 604"/>
       <path class="vein" stroke-width="3.1" d="M519 591C662 522 802 582 846 695M568 545Q684 428 799 553M854 654Q823 554 710 525M560 613Q657 615 734 671M630 593Q763 603 817 704"/>
       <path class="hair" stroke-width="2.4" d="M645 644Q698 650 749 680M556 631L615 653M641 538Q731 521 789 580M709 501Q740 505 769 529M861 699Q856 734 837 754"/>
@@ -893,23 +1054,42 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   root.classList.toggle('with-choices', !bar.hidden);
   let barHeight = bar.offsetHeight;
 
-  // Keep the four hosts in place so scrolling, focus and the portrait crop stay put.
-  const drawing = document.querySelector('#outline-lily').content.querySelector('g');
+  // Preserve the host boxes and their scroll positions while exchanging drawings.
+  const drawing = document.querySelector('#outline-lily').content.querySelector('.drawing');
+  const ornaments = document.querySelector('#leaf-studies').content;
+  function makeFoliage(svg) {
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    group.setAttribute('class', 'foliage');
+    const motif = svg.classList.contains('lily-mast') ? 'crest' :
+      svg.classList.contains('lily-corner') ? 'spray' : 'ornament';
+    const branch = ornaments.querySelector('.' + motif).cloneNode(true);
+    group.append(branch);
+    if (motif === 'ornament') {
+      const reflection = branch.cloneNode(true);
+      reflection.setAttribute('transform', 'translate(977 55) scale(-1 .93)');
+      group.append(reflection);
+    }
+    return group;
+  }
   const flowers = [...document.querySelectorAll('svg.lily')].map(svg => ({
-    svg, color: [...svg.children], outline: [drawing.cloneNode(true)]
+    svg, color:[...svg.children], foliage:makeFoliage(svg)
   }));
   function chooseLily(choice) {
     root.dataset.lily = choice;
     for (const button of choices) {
       button.setAttribute('aria-pressed', String(button.dataset.lilyChoice === choice));
     }
-    for (const flower of flowers) {
-      flower.svg.setAttribute('viewBox', choice === 'outline' ? '-64 0 1152 1024' : '0 0 320 286');
-      flower.svg.replaceChildren(...flower[choice]);
+    for (const {svg, color, foliage} of flowers) {
+      const parts = choice === 'color' ? color : [drawing.cloneNode(true)];
+      if (choice === 'botanical') parts.unshift(foliage);
+      svg.setAttribute('viewBox', choice === 'color' ? '0 0 320 286' : '-64 0 1152 1024');
+      svg.replaceChildren(...parts);
     }
     cleanLink.href = '?lily=' + choice + '&clean=1' + location.hash;
   }
-  chooseLily(query.get('lily') === 'color' || (standalone && !query.has('lily')) ? 'color' : 'outline');
+  const requested = query.get('lily');
+  const initial = standalone && !requested ? 'color' : 'botanical';
+  chooseLily(choices.some(b => b.dataset.lilyChoice === requested) ? requested : initial);
   for (const button of choices) {
     button.addEventListener('click', () => {
       const choice = button.dataset.lilyChoice;
