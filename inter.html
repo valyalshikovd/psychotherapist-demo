@@ -12,9 +12,10 @@
   --ink: #051f45;
   --paper: #f2c4cd;
   --faint: rgb(5 31 69 / 30%);
-  --berry: #8a194b;
+  --accent: #0840c4;
+  --bar: 0px;
   --window: 100vh;
-  --screen: var(--window);
+  --screen: calc(var(--window) - var(--bar));
   --gutter: clamp(22px, 4.65vw, 90px);
   --body: clamp(1rem, 1.37vw, 1.4rem);
   --title-size: min(5.25vw, 92px);
@@ -42,7 +43,7 @@ a,button:enabled { cursor:pointer }
 .skip:focus { transform:none }
 h1,h2,.display { font-family:var(--heading); font-size:var(--title-size); font-weight:var(--weight); letter-spacing:var(--spacing); line-height:var(--leading); overflow-wrap:break-word }
 
-strong { font-family:var(--heading); font-weight:700; color:var(--berry); letter-spacing:-.025em }
+strong { font-family:var(--heading); font-weight:700; color:var(--accent); letter-spacing:-.025em }
 .wrap { width:min(calc(100% - 2 * var(--gutter)),1580px); margin-inline:auto }
 .pill {
   display:inline-flex; align-items:center; justify-content:space-between; gap:32px;
@@ -57,7 +58,7 @@ strong { font-family:var(--heading); font-weight:700; color:var(--berry); letter
   .mast a:hover { text-decoration:underline; text-underline-offset:.25em }
 }
 /* The last viewport of a long section stays in place under the next sheet. */
-.panel { position:relative; display:flow-root; isolation:isolate }
+.panel { position:relative; display:flow-root; isolation:isolate; scroll-margin-top:var(--bar) }
 main { overflow-x:clip }
 .sheet { position:relative; min-height:var(--screen); display:flex; flex-direction:column; background:var(--paper) }
 .panel:not(:first-child) .sheet { box-shadow:0 -1px 0 var(--faint) }
@@ -95,7 +96,7 @@ main { overflow-x:clip }
   /* Touch screens keep the normal document flow in both orientations. */
   .stacked .panel:not(:last-child) .track { display:flow-root; margin-bottom:calc(-1 * var(--screen)) }
   .stacked .panel:not(:last-child) .track::after { content:""; display:block; height:var(--screen) }
-  .stacked .panel:not(:last-child) .sheet { position:sticky; top:calc(0px - var(--excess,0px)) }
+  .stacked .panel:not(:last-child) .sheet { position:sticky; top:calc(var(--bar) - var(--excess,0px)) }
   .stacked .panel:not(:last-child) .sheet::after { content:""; position:absolute; inset:0; background:var(--ink); pointer-events:none; opacity:var(--shade,0) }
 }
 /* Portrait and introduction */
@@ -237,11 +238,116 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     to { opacity:1; transform:scale(1) }
   }
 }
+
+/* The preview controls occupy their own strip above the viewport of the site. */
+:root.with-choices { --bar:56px }
+.lily-bar {
+  position:sticky; top:0; z-index:10;
+  height:var(--bar); background:#fffbf8; border-bottom:1px solid rgb(5 31 69 / 13%);
+  font:450 14px/1.1 Inter,Arial,sans-serif; letter-spacing:-.018em
+}
+.lily-tools,.lily-options,.lily-clean { display:flex; align-items:center }
+.lily-tools { height:100%; gap:24px }
+.lily-tools .legend { font-weight:600 }
+.lily-options { gap:2px }
+.lily-options button {
+  position:relative; isolation:isolate; min-height:44px; padding-inline:17px;
+  letter-spacing:inherit
+}
+.lily-options button::before {
+  content:''; position:absolute; inset:4px 0; background:transparent; border-radius:40px;
+  z-index:-1; transition:background-color .2s
+}
+.lily-options button[aria-pressed="true"] { color:white }
+.lily-options button[aria-pressed="true"]::before { background:var(--ink) }
+.lily-tools :focus-visible { outline-offset:-1px; outline-color:var(--accent); border-radius:32px }
+.lily-clean { min-width:44px; height:44px; justify-content:center; margin-left:auto; gap:10px }
+@media (hover:hover) {
+  .lily-options button[aria-pressed="false"]:hover::before { background:#f6e8ea }
+  .lily-clean:hover { color:var(--accent) }
+}
+@media (max-width:760px) {
+  :root.with-choices { --bar:50px }
+  .lily-tools { gap:12px; width:calc(100% - 24px); font-size:13px }
+  .lily-options button { padding-inline:13px }
+  .lily-clean span { display:none }
+  .lily-clean { margin-right:-6px }
+}
+@media (max-width:359px) {
+  .lily-tools { gap:5px }
+  .lily-options button { padding-inline:9px }
+}
+
+@media (min-width:1041px) {
+  .with-choices .panel.about .wrap { padding-block:clamp(25px, 3.2vh, 70px) }
+}
+@media (max-width:390px) and (max-height:640px) {
+  .with-choices .panel.meeting .wrap { padding-block:17px }
+  .with-choices .letter .display { margin-top:.78em }
+}
+/* Open contours are drawn in the coordinate system of the second flower. */
+.lily { aspect-ratio:320/286 }
+[data-lily="outline"] .lily { color:var(--accent) }
+[data-lily="outline"] .lily-corner {
+  color:#fff7ef;
+  transform:translate(12%,20%) rotate(-13deg);
+  filter:drop-shadow(0 0 .7px #051f45) drop-shadow(0 1px 2px rgb(5 20 43 / 65%))
+}
+[data-lily="outline"] .lily-mast { transform:none }
+[data-lily="outline"] .lily .tepal,[data-lily="outline"] .lily .filaments {
+  transform-origin:483px 609px
+}
+[data-lily="outline"] .petal-left-back { --fold:38deg }
+[data-lily="outline"] .petal-right-back { --fold:-44deg }
+[data-lily="outline"] .petal-left { --fold:79deg }
+[data-lily="outline"] .petal-right { --fold:-91deg }
+/* Keep the curves crisp when the same illustration is printed at icon size. */
+.lily .drawing { stroke-width:13 }
+.lily .drawing .vein { stroke-width:8 }
+.lily .drawing .hair { display:none }
+.lily .drawing .pollen { stroke-width:10 }
+.lily-mast .drawing { stroke-width:19 }
+.lily-mast .drawing .vein { stroke-width:11 }
+.lily-mast .drawing .pollen { display:none }
+.lily-corner .drawing { stroke-width:8.5 }
+.lily-corner .drawing .vein { stroke-width:4.5 }
+.lily-corner .drawing .hair { display:inline; stroke-width:3.2 }
+.lily-corner .drawing .pollen { stroke-width:7.2 }
+@media (max-width:760px) {
+  .lily-corner .drawing { stroke-width:9.8 }
+  .lily-corner .drawing .vein { stroke-width:5.8 }
+  .lily-corner .drawing .pollen { stroke-width:9.5 }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .motion .lily.appearing .edge {
+    animation:trace-petal 1.18s cubic-bezier(.35,.35,.24,1) calc(var(--bloom-start,0ms) + var(--start,0ms)) backwards
+  }
+  .motion .lily.appearing .drawing .tepal path:not(.edge) {
+    animation:bloom-in .69s ease-out calc(var(--bloom-start,0ms) + var(--start,0ms) + 390ms) backwards
+  }
+  @keyframes trace-petal {
+    from { stroke-dasharray:1 1; stroke-dashoffset:1 }
+    to { stroke-dasharray:1 1; stroke-dashoffset:0 }
+  }
+}
 </style>
 </head>
 <body>
 
 <a class="skip" href="#about">Перейти к содержанию</a>
+<aside class="lily-bar" aria-label="Сравнение рисунков" hidden>
+  <div class="wrap lily-tools">
+    <span class="legend" id="lily-label">Лилии</span>
+    <div class="lily-options" role="group" aria-labelledby="lily-label">
+      <button type="button" data-lily-choice="outline" aria-pressed="false">Контурные</button>
+      <button type="button" data-lily-choice="color" aria-pressed="false">Цветные</button>
+    </div>
+    <a class="lily-clean" href="?clean=1" target="_blank" rel="noopener" aria-label="Открыть сайт без панели в новой вкладке" title="Открыть сайт без панели">
+      <span>Без панели</span>
+      <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg>
+    </a>
+  </div>
+</aside>
 <main>
 <section id="hero" class="panel hero" aria-labelledby="hero-title">
   <div class="track"><div class="sheet">
@@ -710,6 +816,63 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   </div></div>
 </section>
 </main>
+<template id="outline-lily">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" color="#0840c4">
+  <g class="drawing" stroke="currentColor" stroke-width="5.3" stroke-linejoin="round" stroke-linecap="round">
+    <g class="tepal petal-left-back">
+      <path class="edge" pathLength="1" d="M205 414C172 376 176 328 112 285Q102 263 72 256Q94 251 113 241C150 144 297 215 354 280"/>
+      <path d="M72 256Q76 272 108 286M112 241C135 225 179 231 215 257"/>
+      <path class="vein" stroke-width="3.1" d="M114 242C214 223 300 357 355 414M239 395C226 351 201 306 158 284M329 337Q282 275 229 247"/>
+      <path class="hair" stroke-width="2.4" d="M205 339Q238 373 256 403M186 213Q228 208 272 241"/>
+    </g>
+    <g class="tepal petal-right-back">
+      <path class="edge" pathLength="1" d="M629 306C721 218 881 197 927 317C962 324 980 360 935 400C941 378 930 330 907 323C847 317 795 402 728 460"/>
+      <path d="M907 323Q913 314 927 317M894 311C822 282 744 333 678 384"/>
+      <path class="vein" stroke-width="3.1" d="M584 486C664 388 752 288 868 304M666 337Q745 258 833 257M718 418Q785 346 850 328M950 356Q951 379 935 400"/>
+      <path class="hair" stroke-width="2.4" d="M695 337Q741 293 806 280M632 426L669 394M921 322Q948 331 948 345"/>
+    </g>
+    <g class="tepal petal-front">
+      <path class="edge" pathLength="1" d="M331 641C279 705 302 843 326 899C342 935 378 952 397 935Q403 945 414 910C439 838 460 771 501 730Q527 705 540 662"/>
+      <path d="M397 935C390 920 376 904 374 880M390 910Q378 884 380 860"/>
+      <path class="vein" stroke-width="3.3" d="M470 628C391 668 348 805 383 908M349 869Q311 709 406 653M493 672C467 719 417 784 409 849"/>
+      <path class="hair" stroke-width="2.5" d="M391 782Q402 730 432 695M328 809Q319 751 335 705M404 884L414 844"/>
+    </g>
+    <g class="tepal petal-crown">
+      <path class="edge" pathLength="1" d="M351 325C338 226 432 -6 546 81C575 80 585 53 602 96C634 178 643 325 611 408C585 478 533 506 510 587"/>
+      <path d="M366 379Q373 403 394 427M552 80Q526 95 518 126M406 440Q442 484 456 522"/>
+      <path class="vein" stroke-width="3.3" d="M459 272C469 207 481 124 536 81M563 106C532 182 524 218 515 279M395 241Q418 120 480 84M527 451Q589 337 599 211"/>
+      <path class="hair" stroke-width="2.4" d="M401 177Q417 121 463 94M425 228Q438 157 464 128M487 230L511 147M559 293Q583 197 582 131M551 422L581 356"/>
+      <path class="pollen" stroke-width="5.6" d="M422 393l-4 -7M404 374l-6 -6M411 417l4 6M465 360l-1 -10M474 394l-2 -7M470 310l1 -8M447 268l-3 -9M458 249l-1 -4M535 374l3 -9M551 342l4 -8M564 311l3 -5M536 397l7 -9M554 387l6 -5M523 431l7 -10M542 424l5 -6M526 459l8 -9"/>
+    </g>
+    <g class="tepal petal-left">
+      <path class="edge" pathLength="1" d="M454 599C426 640 317 647 253 638C185 649 178 615 126 615C87 615 62 639 40 667L44 645C-24 537 127 365 284 425C377 459 415 511 454 599Z"/>
+      <path d="M45 652C55 550 214 512 337 548M44 645Q41 616 53 586"/>
+      <path class="vein" stroke-width="3.1" d="M65 576C136 480 280 517 402 566M99 493C176 427 263 435 337 490M152 590Q225 547 308 565M223 618Q305 616 369 588M254 586Q318 569 381 571"/>
+      <path class="hair" stroke-width="2.4" d="M97 602Q134 571 217 559M178 479C246 471 310 503 354 528M279 628Q342 623 388 597M88 549Q123 521 162 518"/>
+      <path class="pollen" stroke-width="5.6" d="M260 459l5 3M289 468l8 4M308 489l8 5M334 489l4 3M352 508l9 7M357 536l9 3M318 517l9 4M290 504l5 3M340 567l9 1M369 555l12 4M394 546l8 5M298 588l7 -2M333 598l8 -4M356 609l7 -3M386 583l7 -1"/>
+    </g>
+    <g class="tepal petal-right">
+      <path class="edge" pathLength="1" d="M487 609C543 531 571 442 691 451C799 459 908 624 873 719Q864 748 837 754Q839 785 812 769L833 753C783 699 724 703 691 682C643 667 647 722 520 654Q482 633 487 609Z"/>
+      <path d="M837 754C868 669 739 550 588 569M837 751Q825 649 724 604"/>
+      <path class="vein" stroke-width="3.1" d="M519 591C662 522 802 582 846 695M568 545Q684 428 799 553M854 654Q823 554 710 525M560 613Q657 615 734 671M630 593Q763 603 817 704"/>
+      <path class="hair" stroke-width="2.4" d="M645 644Q698 650 749 680M556 631L615 653M641 538Q731 521 789 580M709 501Q740 505 769 529M861 699Q856 734 837 754"/>
+      <path class="pollen" stroke-width="5.6" d="M645 483l8 -6M621 507l9 -7M650 513l8 -4M619 527l10 -5M595 517l7 -8M587 541l7 -5M573 560l10 -4M587 576l9 1M550 603l8 1M572 594l7 2M608 606l7 3M566 621l7 5M541 631l5 5M527 615l2 4"/>
+    </g>
+    <g class="filaments">
+      <path d="M454 601Q471 606 484 624M446 581Q465 562 490 609M401 450Q455 511 475 590M368 388Q453 489 479 584M413 347Q442 414 455 466M502 373C481 450 481 524 494 594M517 411Q490 488 505 581"/>
+      <path d="M481 598C475 518 438 393 433 341Q430 331 420 318C414 302 446 286 457 303C462 316 443 318 445 342C454 437 481 490 489 592"/>
+      <path stroke-width="3.5" d="M425 308Q439 303 447 313M369 444Q408 473 427 511"/>
+      <g class="anthers" fill="currentColor" stroke-width="2.1">
+        <path d="M367 390C347 384 325 334 341 325C354 317 380 391 367 390Z"/>
+        <path d="M373 447C357 448 328 400 343 394C355 389 386 445 373 447Z"/>
+        <path d="M413 350C402 347 382 276 397 277C417 277 429 352 413 350Z"/>
+        <path d="M496 374C484 371 490 294 505 301C521 309 511 371 496 374Z"/>
+        <path d="M516 412C501 415 507 347 520 348C533 350 529 394 516 412Z"/>
+      </g>
+    </g>
+  </g>
+</svg>
+</template>
 <script>
 (() => {
   const root = document.documentElement;
@@ -721,6 +884,51 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
+  const query = new URLSearchParams(location.search);
+  const bar = document.querySelector('.lily-bar');
+  const choices = [...bar.querySelectorAll('[data-lily-choice]')];
+  const cleanLink = bar.querySelector('.lily-clean');
+  const standalone = /\/inter\.html$/i.test(location.pathname);
+  bar.hidden = query.get('clean') === '1' || (standalone && !query.has('lily'));
+  root.classList.toggle('with-choices', !bar.hidden);
+  let barHeight = bar.offsetHeight;
+
+  // Keep the four hosts in place so scrolling, focus and the portrait crop stay put.
+  const drawing = document.querySelector('#outline-lily').content.querySelector('g');
+  const flowers = [...document.querySelectorAll('svg.lily')].map(svg => ({
+    svg, color: [...svg.children], outline: [drawing.cloneNode(true)]
+  }));
+  function chooseLily(choice) {
+    root.dataset.lily = choice;
+    for (const button of choices) {
+      button.setAttribute('aria-pressed', String(button.dataset.lilyChoice === choice));
+    }
+    for (const flower of flowers) {
+      flower.svg.setAttribute('viewBox', choice === 'outline' ? '-64 0 1152 1024' : '0 0 320 286');
+      flower.svg.replaceChildren(...flower[choice]);
+    }
+    cleanLink.href = '?lily=' + choice + '&clean=1' + location.hash;
+  }
+  chooseLily(query.get('lily') === 'color' || (standalone && !query.has('lily')) ? 'color' : 'outline');
+  for (const button of choices) {
+    button.addEventListener('click', () => {
+      const choice = button.dataset.lilyChoice;
+      if (choice === root.dataset.lily) return;
+      chooseLily(choice);
+      const link = new URL(location.href);
+      link.searchParams.set('lily', choice);
+      try { history.replaceState(null, '', link); } catch { /* Offline preview. */ }
+    });
+  }
+  function setCleanSection() {
+    const middle = (innerHeight + barHeight) / 2;
+    const section = panels.filter(panel => panel.getBoundingClientRect().top <= middle).pop();
+    cleanLink.hash = section && section !== panels[0] ? section.id : '';
+  }
+  cleanLink.addEventListener('focus', setCleanSection);
+  cleanLink.addEventListener('pointerdown', setCleanSection);
+  cleanLink.addEventListener('click', setCleanSection);
+
   let ticking = false;
 
   function resetGroup(group) {
@@ -737,14 +945,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   function draw() {
     ticking = false;
     if (reduce.matches) return;
-    const height = innerHeight;
+    const height = innerHeight - barHeight;
     // A pinned sheet still intersects the viewport when its successor covers it.
     // The normal-flow section bounds describe the part actually visible.
     const bounds = panels.map(panel => panel.getBoundingClientRect());
     const entering = [];
     for (const [index, rect] of bounds.entries()) {
       const group = groups[index];
-      const top = Math.max(0, rect.top);
+      const top = Math.max(barHeight, rect.top);
       const bottom = Math.min(innerHeight, rect.bottom);
       if (bottom - top <= 1) {
         if (group.visible) resetGroup(group);
@@ -783,11 +991,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const direction = wheelDirection || Math.sign(scrollY - origin);
     cancelSettle();
     if (!direction || reduce.matches) return;
-    const height = innerHeight;
+    const height = innerHeight - barHeight;
     const mobile = !desktop.matches;
     const threshold = mobile ? Math.min(84, height * .115) : Math.min(36, height * .08);
     for (const panel of panels.slice(1)) {
-      const gap = panel.getBoundingClientRect().top;
+      const gap = panel.getBoundingClientRect().top - barHeight;
       if (gap <= 1 || gap >= height - 1) continue;
       // This interval is exactly one screen long. The rest of a tall section
       // remains freely scrollable, including the full list of requests.
@@ -846,7 +1054,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     else cancelSettle();
   });
   function measure() {
-    const available = innerHeight;
+    barHeight = bar.offsetHeight;
+    const available = innerHeight - barHeight;
     for (const sheet of sheets) {
       const excess = Math.max(0, sheet.getBoundingClientRect().height - available);
       sheet.style.setProperty('--excess', excess + 'px');
@@ -891,6 +1100,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   if ('ResizeObserver' in window) {
     const sizes = new ResizeObserver(measure);
     sheets.forEach(sheet => sizes.observe(sheet));
+    sizes.observe(bar);
   }
   desktop.addEventListener('change', applyMotion);
   reduce.addEventListener('change', applyMotion);
