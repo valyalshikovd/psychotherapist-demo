@@ -102,7 +102,7 @@ main { overflow-x:clip }
 .mast { min-height:clamp(72px,6.15vw,108px); display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--ink); font-size:clamp(1rem,1.34vw,1.375rem) }
 .mast nav { margin-left:auto; display:flex; align-items:center; gap:clamp(26px,4.4vw,82px); font-size:clamp(1rem,1.25vw,1.25rem) }
 .mast nav a { display:flex; align-items:center; min-height:44px }
-.hero-copy { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:3.6%; align-items:center; padding:clamp(22px,2.65vw,52px) 0 }
+.hero-copy { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:3.6%; align-items:center; padding:clamp(36px,3.55vw,65px) 0 clamp(22px,2.65vw,52px) }
 h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing:var(--name-tracking); margin-inline-start:-.032em; word-spacing:.04em }
 .message { font-size:clamp(1rem,1.44vw,1.46rem); line-height:1.42; letter-spacing:-.016em }
 .message p { text-wrap:pretty; max-width:39ch }
@@ -236,7 +236,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .hero-photo { object-position:50% 54% }
 }
 @media (min-width:761px) and (max-height:740px) {
-  .hero-copy { padding-block:22px }
+  .hero-copy { padding-block:36px 22px }
   .mast { min-height:68px }
   .hero .portrait { min-height:225px }
 }
@@ -278,7 +278,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .contact .note { max-width:24ch }
 }
 @media (max-height:660px) and (max-width:760px) {
-  .hero-copy { padding-block:38px 23px }
+  .hero-copy { padding-block:45px 23px }
   .hero-copy h1,.message a { margin-block-start:0 }
   .hero-copy h1 { margin-bottom:18px }
   .message p { margin-bottom:16px }
@@ -517,15 +517,36 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   clip-path:inset(var(--bar) 0 0)
 }
 .butterfly {
-  position:absolute; top:0; left:0; width:clamp(36px,4.7vw,80px);
+  position:absolute; top:0; left:0; width:clamp(41px,5.4vw,92px);
   transform:translate(-150%,-150%); will-change:transform
 }
 .butterfly svg { display:block; width:100%; overflow:visible }
 .butterfly-open .wing-left, .butterfly-open .wing-right { transform-origin:80px 62px }
 .butterfly-profile .wing-far, .butterfly-profile .wing-near { transform-origin:42px 99px }
 @media (max-width:760px) {
-  .butterfly { width:clamp(32px,9.3vw,46px) }
-  .panel.meeting .wrap { padding-bottom:max(58px,6.5vh) }
+  .butterfly { width:clamp(37px,10.7vw,53px) }
+  .panel.meeting .wrap { padding-bottom:max(clamp(58px,15.2vw,76px),6.5vh) }
+}
+/* Each pair of wings hinges at the thorax. As the flying stroke takes over,
+   --rest fades the smaller folds without starting another frame loop. */
+@media (prefers-reduced-motion:no-preference) {
+  .butterfly-open .wing-left  { --fold:30deg }
+  .butterfly-open .wing-right { --fold:-30deg }
+  .butterfly-profile .wing-far  { --fold:-7deg }
+  .butterfly-profile .wing-near { --fold:5deg }
+  .butterfly-open svg > g { animation:rest-open 4.6s ease-in-out infinite }
+  .butterfly-profile svg > g { animation:rest-profile 5.3s ease-in-out .62s infinite }
+  .viewing-certificate .butterfly svg > g { animation-play-state:paused }
+  @keyframes rest-open {
+    0%, 8%, 35%, 55%, 100% { rotate:y 0deg }
+    22% { rotate:y calc(var(--fold) * var(--rest,1)) }
+    44% { rotate:y calc(var(--fold) * var(--rest,1) * .64) }
+  }
+  @keyframes rest-profile {
+    0%, 7%, 33%, 61%, 83%, 100% { rotate:0deg }
+    20% { rotate:calc(var(--fold) * var(--rest,1)) }
+    71% { rotate:calc(var(--fold) * var(--rest,1) * .68) }
+  }
 }
 @media print { .butterfly-flight { display:none } }
 
@@ -1068,23 +1089,23 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   <div class="butterfly butterfly-open">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <g class="wing-left">
-<path fill="#f8d7dc" d="M78 64C65 54 41 45 26 58C15 68 18 80 22 85Q21 93 29 97Q31 106 40 107Q46 116 54 113Q63 121 70 112C82 102 78 79 78 64Z"/>
-<path stroke-width="1.85" d="M77 65Q52 72 22 85M77 65C52 77 41 94 29 97M77 69Q53 88 40 107M77 70Q63 100 54 113M77 75Q74 97 70 112"/>
-<path stroke="none" fill="#051f45" d="M20 74Q23 88 31 94Q35 105 42 104Q52 114 56 110Q66 117 74 105Q70 120 54 114Q45 116 39 108Q30 106 29 98Q20 93 22 85Q18 81 20 74Z"/>
-<path fill="#f9dbe1" d="M78 62C68 41 51 24 30 17C21 14 9 10 5 15C2 19 9 31 10 39Q8 44 13 49Q13 59 20 65C29 75 55 65 78 62Z"/>
-<path fill="#051f45" stroke="none" d="M78 62Q47 21 17 20L20 23Q12 21 12 27L8 25Q15 36 11 43L5 20Q0 9 22 14C44 19 68 37 78 62Z"/>
-<path stroke-width="1.9" d="M77 61Q41 55 13 49M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 10 24M34 53Q38 44 35 35M28 52Q21 43 10 39M59 37Q48 33 37 35"/>
-<path fill="none" stroke="#f2c4cd" stroke-width="2.6" d="M12 17l1 .1M22 18l1 .3M30 21l.8 .4"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q42 105 33 124Q48 119 54 111Q66 120 74 105C81 92 77 74 78 64Z"/>
+<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 37 119M77 70Q62 102 54 111M77 75Q74 97 70 111"/>
+<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q43 102 39 113Q51 109 54 106Q65 117 74 104Q67 120 54 111Q48 119 33 124Q42 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
+<path fill="#f9dbe1" stroke-linejoin="miter" d="M78 62C65 32 40 14 5 5C16 26 5 36 13 48Q13 59 20 65C29 75 55 65 78 62Z"/>
+<path fill="#051f45" stroke="none" d="M78 62C55 32 39 24 23 20L25 25L14 19L16 32L11 29Q11 17 5 5C40 14 65 32 78 62Z"/>
+<path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
+<path stroke="#f8d7dc" stroke-width="2.7" d="M14 12l1 .5M23 16l1 .5M33 20l1 .5"/>
 </g>
 <g class="wing-right">
 <g transform="translate(160 0) scale(-1 1)">
-<path fill="#f8d7dc" d="M78 64C65 54 41 45 26 58C15 68 18 80 22 85Q21 93 29 97Q31 106 40 107Q46 116 54 113Q63 121 70 112C82 102 78 79 78 64Z"/>
-<path stroke-width="1.85" d="M77 65Q52 72 22 85M77 65C52 77 41 94 29 97M77 69Q53 88 40 107M77 70Q63 100 54 113M77 75Q74 97 70 112"/>
-<path stroke="none" fill="#051f45" d="M20 74Q23 88 31 94Q35 105 42 104Q52 114 56 110Q66 117 74 105Q70 120 54 114Q45 116 39 108Q30 106 29 98Q20 93 22 85Q18 81 20 74Z"/>
-<path fill="#f9dbe1" d="M78 62C68 41 51 24 30 17C21 14 9 10 5 15C2 19 9 31 10 39Q8 44 13 49Q13 59 20 65C29 75 55 65 78 62Z"/>
-<path fill="#051f45" stroke="none" d="M78 62Q47 21 17 20L20 23Q12 21 12 27L8 25Q15 36 11 43L5 20Q0 9 22 14C44 19 68 37 78 62Z"/>
-<path stroke-width="1.9" d="M77 61Q41 55 13 49M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 10 24M34 53Q38 44 35 35M28 52Q21 43 10 39M59 37Q48 33 37 35"/>
-<path fill="none" stroke="#f2c4cd" stroke-width="2.6" d="M12 17l1 .1M22 18l1 .3M30 21l.8 .4"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q42 105 33 124Q48 119 54 111Q66 120 74 105C81 92 77 74 78 64Z"/>
+<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 37 119M77 70Q62 102 54 111M77 75Q74 97 70 111"/>
+<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q43 102 39 113Q51 109 54 106Q65 117 74 104Q67 120 54 111Q48 119 33 124Q42 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
+<path fill="#f9dbe1" stroke-linejoin="miter" d="M78 62C65 32 40 14 5 5C16 26 5 36 13 48Q13 59 20 65C29 75 55 65 78 62Z"/>
+<path fill="#051f45" stroke="none" d="M78 62C55 32 39 24 23 20L25 25L14 19L16 32L11 29Q11 17 5 5C40 14 65 32 78 62Z"/>
+<path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
+<path stroke="#f8d7dc" stroke-width="2.7" d="M14 12l1 .5M23 16l1 .5M33 20l1 .5"/>
 </g>
 </g>
 <path stroke-width="2.4" d="M80 47C80 36 75 28 65 22M80 47Q82 30 95 22"/>
@@ -1095,19 +1116,19 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   <div class="butterfly butterfly-profile">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <g class="wing-far">
-<path fill="#f2c4cd" d="M42 99C42 69 70 29 96 10Q105 2 110 17Q120 28 126 43Q137 55 123 67C144 70 154 86 149 101Q151 111 142 114Q139 122 131 121C127 131 86 129 42 99Z"/>
-<path fill="#051f45" stroke="none" d="M48 82Q78 35 103 20Q111 17 125 43L128 44Q121 27 110 16Q104 1 95 10Q68 30 48 82Z"/>
-<path stroke-width="1.9" d="M42 98Q89 78 122 67M101 73Q103 57 125 43M129 69Q139 78 144 99"/>
-<path stroke="#f2c4cd" d="M104 12l1 1M111 22l1 1"/>
+<path fill="#f2c4cd" stroke-linejoin="miter" d="M42 99C44 64 72 22 111 5C106 29 136 48 122 67C145 70 146 99 155 116Q141 110 133 119C114 132 81 125 42 99Z"/>
+<path fill="#051f45" stroke="none" d="M42 99C44 64 72 22 111 5Q108 20 117 33L107 24L105 33L100 23C80 34 54 66 42 99Z"/>
+<path stroke-width="1.9" d="M42 98Q89 78 122 67M101 73Q103 57 123 44M129 69Q139 78 151 113"/>
+<path stroke="#f2c4cd" d="M104 14l-1 1M96 19l-1 1"/>
 </g>
 <g class="wing-near">
-<path fill="#f8d7dc" d="M42 99C58 72 101 59 120 76Q133 85 131 95Q136 106 127 111Q124 120 114 119Q108 127 98 123Q85 128 72 119Q50 112 42 99Z"/>
-<path stroke-width="1.9" d="M46 100Q89 83 119 76M46 100Q89 89 131 95M46 100Q86 93 127 111M46 100Q85 101 114 119M46 100Q76 108 98 123"/>
-<path fill="#051f45" stroke="none" d="M48 104Q87 123 116 117Q110 126 98 123Q71 129 48 104ZM103 84a3.1 3.1 0 1 1 6.2 0a3.1 3.1 0 1 1-6.2 0M111 91a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1-6.6 0M112 100a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0"/>
-<path fill="#fadce1" d="M41 99C25 75 12 29 29 9Q32 5 39 10Q67 27 84 47C101 64 79 79 41 99Z"/>
-<path fill="#051f45" stroke="none" d="M23 45Q14 5 34 8C52 16 86 43 89 55Q68 34 40 23L45 31L31 22L29 37L26 30Z"/>
-<path stroke-width="2" d="M41 98Q42 55 30 20M41 98Q54 66 64 47Q73 48 88 57M64 47Q61 35 48 23M37 54Q46 39 51 28M40 77Q35 55 23 43M51 75Q74 72 87 66"/>
-<path stroke="#f8d7dc" d="M32 13h1M40 16l2 1M51 23l1.5 1M65 34l1 1"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M42 99C58 72 101 59 120 76Q133 85 131 95Q126 108 140 124Q124 117 114 119Q108 127 98 123Q85 128 72 119Q50 112 42 99Z"/>
+<path stroke-width="1.9" d="M46 100Q89 83 119 76M46 100Q89 89 131 95M46 100Q92 91 130 106M46 100Q85 101 114 119M46 100Q76 108 98 123"/>
+<path fill="#051f45" stroke="none" d="M48 104Q87 123 111 115Q122 113 131 117Q125 103 131 94Q126 108 140 124Q124 117 114 119Q108 127 98 123Q71 129 48 104ZM103 84a3.1 3.1 0 1 1 6.2 0a3.1 3.1 0 1 1-6.2 0M111 91a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1-6.6 0M112 100a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0"/>
+<path fill="#fadce1" stroke-linejoin="miter" d="M41 99C17 65 30 37 18 5C52 17 67 31 84 47C101 64 79 79 41 99Z"/>
+<path fill="#051f45" stroke="none" d="M24 50C24 35 24 21 18 5C52 17 67 31 84 47L89 56Q69 35 43 24L47 33L32 21L30 37L26 30Z"/>
+<path stroke-width="2" d="M41 98Q42 55 30 20M41 98Q54 66 64 47Q73 48 88 57M64 47Q61 35 48 23M37 54Q46 39 51 28M40 77Q35 55 24 43M51 75Q74 72 87 66"/>
+<path stroke="#f8d7dc" d="M27 13l1 .6M37 18l1 .5M50 24l1 1M65 34l1 1"/>
 </g>
 <path stroke-width="2.4" d="M36 97Q19 81 6 84M36 96Q27 77 15 73M48 105Q41 107 41 113M52 108Q48 114 52 118"/>
 <path fill="#051f45" stroke="none" d="M3 84a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M12 73a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M38 92Q46 93 49 99Q55 98 60 107Q83 129 73 127Q62 122 53 114Q42 110 40 104Q28 103 33 95Z"/>
@@ -1427,17 +1448,17 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const w = document.documentElement.clientWidth;
     const s = size = butterflies[0].offsetWidth;
     const space = hero.top - document.querySelector('.mast').offsetHeight;
-    const under = meeting.left < 2.4 * s;
+    const under = meeting.left < 2.9 * s;
     const right = w - hero.left;
     // Each row gives the larger butterfly's centre, then the smaller one's
     // offset in wingspans and the size available next to this heading.
     perches = [
-      [hero.left + s*.82, hero.top - space*.46, 1.08, -.13, Math.min(1, space / s * .86)],
-      [right - (mobile ? 1.55 : 1.21)*s, about.mid + .13*s, 1.03, -.4, .94],
+      [hero.left + s*.82, hero.top - space*.43, 1.08, -.13, Math.min(1, space / s * .86)],
+      [right - (mobile ? 1.55 : 1.11)*s, about.mid + .13*s, 1.03, -.4, .94],
       under ? [meeting.left + 1.2*s, meeting.bottom + .74*s, -1.04, .18, .94]
             : [meeting.left - 1.18*s, meeting.mid - .26*s, -1.12, .68, 1],
-      [mobile ? right - 1.55*s : w*.68, education.mid + .14*s, 1.08, -.5, .96],
-      [contact.left - 1.04*s, contact.mid - .1*s, -1.04, .65, .96]
+      [mobile ? right - 1.30*s : w*.68, education.mid + .14*s, 1.01, -.5, .96],
+      [contact.left - .88*s, contact.mid - .1*s, -.95, .65, .96]
     ];
   }
   let flight = null, goal = 0, frame = 0, lastTime = 0;
@@ -1458,7 +1479,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const dt = lastTime ? Math.min(.05, Math.max(0, now - lastTime) / 1000) : 0;
     const distance = goal - flight;
     if (distance) bearing += (Math.sign(distance) - bearing) * Math.min(1, dt * 13);
-    const speed = 1.1 + Math.max(0, Math.abs(distance) - .85) * 3.8;
+    // Slow down a single crossing, but catch up on multi-section jumps.
+    const speed = 1 / 1.45 + Math.max(0, Math.abs(distance) - 1) * 3.8;
     const step = Math.min(Math.abs(distance), dt * speed);
     flight = step === Math.abs(distance) ? goal : flight + Math.sign(distance) * step;
     lastTime = flight === goal ? 0 : now;
@@ -1485,7 +1507,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const scale = (a[4] + (b[4]-a[4])*t + lift*.42) * (j ? .74 : 1);
       const turn = direction*(1-2*t);
       const tilt = j ? 6*turn - lift*14 : turn*24 + lift*(bearing*direction*55 + ripple*18);
-      const flap = lift**.65 * (.5 + .5*Math.sin(now*(j ? .032 : .027) + j*2));
+      const stroke = lift**.65;
+      const flap = stroke * (.5 + .5*Math.sin(now*(j ? .028 : .024) + j*2));
+      node.style.setProperty('--rest', 1 - stroke);
       node.style.opacity = 1 - lift*.25;
       const [first, second] = wings[j];
       if (j) {
