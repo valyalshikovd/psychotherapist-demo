@@ -30,7 +30,7 @@ jobs:
       - name: Prepare the comparison and individual previews
         run: |
           mkdir _site
-          for page in index.html inter.html yeseva.html great-vibes.html harbin-2026.pdf; do
+          for page in index.html inter.html yeseva.html great-vibes.html harbin-2026.pdf harbin-2026-thumb.jpg harbin-2026.jpg; do
             test -s "$page"
             cp "$page" _site/
           done
