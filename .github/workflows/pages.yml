@@ -28,10 +28,12 @@ jobs:
       - name: Prepare the comparison and individual previews
         run: |
           mkdir _site
-          for page in index.html inter.html yeseva.html jost.html; do
+          for page in index.html inter.html yeseva.html great-vibes.html; do
             test -s "$page"
             cp "$page" _site/
           done
+          # Keep the original shared link to the third preview working.
+          cp great-vibes.html _site/jost.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

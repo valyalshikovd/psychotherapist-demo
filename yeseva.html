@@ -42,15 +42,15 @@
   --leading: 1.07;
   --name-leading: 1.06;
 }
-:root[data-type="jost"] {
-  --heading: Jost, sans-serif;
-  --weight: 500;
-  --name-size: min(8vw, 139px);
-  --title-size: min(5.5vw, 96px);
-  --spacing: -.047em;
-  --name-tracking: -.055em;
-  --leading: 1.04;
-  --name-leading: 1.06;
+:root[data-type="great-vibes"] {
+  --heading: 'Great Vibes', cursive;
+  --weight: 400;
+  --name-size: min(8.7vw, 152px);
+  --title-size: min(5.75vw, 100px);
+  --spacing: normal;
+  --name-tracking: normal;
+  --leading: 1.14;
+  --name-leading: 1.16;
 }
 * { box-sizing:border-box }
 body,h1,h2,ol,ul,p { margin:0 }
@@ -61,7 +61,7 @@ a,button:enabled { cursor:pointer }
 .skip { position:fixed; z-index:12; left:12px; top:10px; transform:translateY(-200%); background:var(--paper); padding:12px }
 .skip:focus { transform:none }
 h1,h2,.display { font-family:var(--heading); font-size:var(--title-size); font-weight:var(--weight); letter-spacing:var(--spacing); line-height:var(--leading); overflow-wrap:break-word }
-:root[data-type="jost"] .accent { font-family:'Great Vibes', cursive; font-size:1.19em; letter-spacing:-.018em; font-weight:400; line-height:.8 }
+
 .wrap { width:min(calc(100% - 2 * var(--gutter)),1580px); margin-inline:auto }
 .rosette { width:32px; height:32px; fill:none; stroke:currentColor; stroke-width:1.55; flex-shrink:0 }
 .pill {
@@ -140,6 +140,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .letter p:not(.display), .invite { font-size:clamp(1.18rem,1.87vw,2.05rem); line-height:1.45; max-width:51ch; letter-spacing:-.018em; text-wrap:balance }
 .letter p+p { margin-top:1.18em }
 .letter .display { margin-top:.85em; font-size:calc(var(--title-size)*1.04); line-height:1.05 }
+:root[data-type="great-vibes"] .letter .display { line-height:1.23 }
 .letter p:nth-of-type(2) { --delay:120ms }
 .letter p:nth-of-type(3) { --delay:240ms }
 .training h2 { margin-bottom:clamp(38px,4.75vw,94px); font-size:calc(var(--title-size)*1.32) }
@@ -173,7 +174,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media (max-width:760px) {
   :root { --gutter:clamp(20px,5.6vw,42px); --title-size:min(11.65vw,66px); --name-size:min(12.18vw,88px) }
   :root[data-type="yeseva"] { --title-size:min(10.35vw,56px); --name-size:min(10.15vw,75px) }
-  :root[data-type="jost"] { --title-size:min(11.6vw,64px); --name-size:min(12.05vw,84px) }
+  :root[data-type="great-vibes"] { --title-size:min(12.6vw,72px); --name-size:min(13.15vw,92px) }
   .mast { min-height:clamp(64px,15vw,82px); gap:10px }
   .mast .rosette { width:25px; height:25px }
   .profession { font-size:clamp(.875rem,3.85vw,1.09rem) }
@@ -236,7 +237,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       </nav>
     </header>
     <div class="wrap hero-copy">
-      <h1 id="hero-title" data-reveal data-layer="Т1 · Имя">Володина <span class="accent">Олеся</span></h1>
+      <h1 id="hero-title" data-reveal data-layer="Т1 · Имя">Володина Олеся</h1>
       <div class="message">
         <p data-reveal data-layer="Т1 · С чем помогаю">Помогаю проходить через внутренние кризисы, возвращать контакт с собой и находить собственную опору в жизни.</p>
         <a class="pill" data-reveal data-layer="Связаться" href="#contact">Связаться<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14 M2 9l6 6 6-6"/></svg></a>
@@ -250,11 +251,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
     <div class="wrap intro">
       <div class="bio">
-        <h2 id="about-title" data-reveal>Обо <span class="accent">мне</span></h2>
+        <h2 id="about-title" data-reveal>Обо мне</h2>
         <p data-reveal data-layer="Т2 · Знакомство">[Добавить рассказ специалиста о себе]</p>
       </div>
       <div class="requests">
-        <h2 data-reveal>С чем я могу <span class="accent">помочь</span></h2>
+        <h2 data-reveal>С чем я могу помочь</h2>
         <p class="lead" data-reveal>Возможно, вам знакомо что-то из этого:</p>
         <ol class="topics" role="list">
           <li data-reveal data-layer="Запрос 1"><span class="marker" aria-hidden="true">1.</span><span>Я постоянно сомневаюсь в себе и боюсь делать то, что мне действительно нравится.</span></li>
@@ -277,7 +278,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       <svg class="rosette" data-layer="Розетка" aria-hidden="true" viewBox="0 0 34 34"><path transform="translate(1.5 1.5)" d="M 23.26 15.50 L 23.55 15.91 L 24.36 16.41 L 25.58 17.06 L 27.03 17.90 L 28.49 18.92 L 29.76 20.06 L 30.64 21.24 L 31.00 22.34 L 30.78 23.25 L 29.99 23.87 L 28.72 24.15 L 27.12 24.07 L 25.36 23.68 L 23.63 23.07 L 22.08 22.39 L 20.83 21.78 L 19.93 21.42 L 19.38 21.41 L 19.12 21.83 L 19.03 22.69 L 19.00 23.95 L 18.90 25.47 L 18.63 27.09 L 18.13 28.63 L 17.41 29.89 L 16.51 30.71 L 15.50 31.00 L 14.49 30.71 L 13.59 29.89 L 12.87 28.63 L 12.37 27.09 L 12.10 25.47 L 12.00 23.95 L 11.97 22.69 L 11.88 21.83 L 11.62 21.41 L 11.07 21.42 L 10.17 21.78 L 8.92 22.39 L 7.37 23.07 L 5.64 23.68 L 3.88 24.07 L 2.28 24.15 L 1.01 23.87 L 0.22 23.25 L 0.00 22.34 L 0.36 21.24 L 1.24 20.06 L 2.51 18.92 L 3.97 17.90 L 5.42 17.06 L 6.64 16.41 L 7.45 15.91 L 7.74 15.50 L 7.45 15.09 L 6.64 14.59 L 5.42 13.94 L 3.97 13.10 L 2.51 12.08 L 1.24 10.94 L 0.36 9.76 L 0.00 8.66 L 0.22 7.75 L 1.01 7.13 L 2.28 6.85 L 3.88 6.93 L 5.64 7.32 L 7.37 7.93 L 8.92 8.61 L 10.17 9.22 L 11.07 9.58 L 11.62 9.59 L 11.88 9.17 L 11.97 8.31 L 12.00 7.05 L 12.10 5.53 L 12.37 3.91 L 12.87 2.37 L 13.59 1.11 L 14.49 0.29 L 15.50 0.00 L 16.51 0.29 L 17.41 1.11 L 18.13 2.37 L 18.63 3.91 L 18.90 5.53 L 19.00 7.05 L 19.03 8.31 L 19.12 9.17 L 19.38 9.59 L 19.93 9.58 L 20.83 9.22 L 22.08 8.61 L 23.63 7.93 L 25.36 7.32 L 27.12 6.93 L 28.72 6.85 L 29.99 7.13 L 30.78 7.75 L 31.00 8.66 L 30.64 9.76 L 29.76 10.94 L 28.49 12.08 L 27.03 13.10 L 25.58 13.94 L 24.36 14.59 L 23.55 15.09 Z"/></svg>
       <p id="meeting-title" data-reveal>Если вы узнали себя хотя бы в одном из этих пунктов, возможно, сейчас подходящее время уделить внимание тому, что происходит внутри вас.</p>
       <p data-reveal>На первой встрече мы познакомимся, обсудим ваш запрос и определим, с чем вам хотелось бы поработать. Вам не обязательно заранее знать ответы на все вопросы или точно понимать, что с вами происходит.</p>
-      <p class="display closing" data-reveal>Достаточно желания<br>разобраться в <span class="accent">себе.</span></p>
+      <p class="display closing" data-reveal>Достаточно желания<br>разобраться в себе.</p>
     </div>
   </div></div>
 </section>
@@ -328,30 +329,64 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   const root = document.documentElement;
   const panels = [...document.querySelectorAll('.panel')];
   const sheets = panels.map(panel => panel.querySelector('.sheet'));
-  const texts = [...document.querySelectorAll('[data-reveal]')];
+  const groups = panels.map(panel => ({
+    texts: [...panel.querySelectorAll('[data-reveal]')],
+    visible: false
+  }));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
   const bar = document.querySelector('.compare');
   const buttons = [...document.querySelectorAll('.font-list button')];
   const open = document.querySelector('#open');
   const replay = document.querySelector('#replay');
-  const seen = new Set();
   let toolbarHeight = 0;
   let ticking = false;
-  let observer;
 
   function activeSection() {
     const middle = (innerHeight + toolbarHeight) / 2;
     return panels.findLast(panel => panel.getBoundingClientRect().top <= middle) || panels[0];
   }
+  function resetGroup(group) {
+    group.visible = false;
+    for (const text of group.texts) {
+      text.classList.remove('appearing');
+      text.classList.add('waiting');
+    }
+  }
+  function enter(text) {
+    text.classList.remove('waiting');
+    text.classList.add('appearing');
+  }
   function draw() {
     ticking = false;
-    if (!root.classList.contains('stacked')) return;
-    const height = Math.max(1, innerHeight - toolbarHeight);
-    for (let i = 1; i < panels.length; i++) {
-      const top = panels[i].getBoundingClientRect().top;
-      const coverage = Math.max(0, Math.min(1, (innerHeight - top) / height));
-      sheets[i - 1].style.setProperty('--shade', coverage * .135);
+    if (reduce.matches) return;
+    const height = innerHeight - toolbarHeight;
+    // A pinned sheet still intersects the viewport when its successor covers it.
+    // The normal-flow section bounds describe the part actually visible.
+    const bounds = panels.map(panel => panel.getBoundingClientRect());
+    const entering = [];
+    for (const [index, rect] of bounds.entries()) {
+      const group = groups[index];
+      const top = Math.max(toolbarHeight, rect.top);
+      const bottom = Math.min(innerHeight, rect.bottom);
+      if (bottom - top <= 1) {
+        if (group.visible) resetGroup(group);
+        continue;
+      }
+      group.visible = true;
+      for (const text of group.texts) {
+        if (!text.classList.contains('waiting')) continue;
+        const line = text.getBoundingClientRect();
+        const exposed = Math.min(bottom, line.bottom) - Math.max(top, line.top);
+        if (exposed > 0 && exposed >= .12 * Math.min(line.height, height)) entering.push(text);
+      }
+    }
+    entering.forEach(enter);
+    if (desktop.matches) {
+      for (let i = 1; i < bounds.length; i++) {
+        const coverage = Math.max(0, Math.min(1, (innerHeight - bounds[i].top) / height));
+        sheets[i - 1].style.setProperty('--shade', coverage * .135);
+      }
     }
   }
   // Leave native scrolling alone until the wheel, trackpad or swipe has settled.
@@ -366,32 +401,31 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function settle() {
     // Passive wheel events can arrive after the compositor has moved the page.
-    const direction = wheelDirection || Math.sign(scrollY - gestureStart);
+    const origin = gestureStart;
+    const direction = wheelDirection || Math.sign(scrollY - origin);
     cancelSettle();
     if (!direction || reduce.matches) return;
     const height = innerHeight - toolbarHeight;
-    for (const panel of panels) {
+    const mobile = !desktop.matches;
+    const threshold = mobile ? Math.min(84, height * .115) : Math.min(36, height * .08);
+    for (const panel of panels.slice(1)) {
       const gap = panel.getBoundingClientRect().top - toolbarHeight;
-      if (!desktop.matches) {
-        // Only help a swipe already approaching a heading. Never pull back against it.
-        if (direction * gap > 1 && Math.abs(gap) <= Math.min(62, height * .09)) {
-          window.scrollBy({top:gap, behavior:'smooth'});
-          return;
-        }
-        continue;
-      }
-      // Between overlaps, the full height of a long section is free to scroll.
       if (gap <= 1 || gap >= height - 1) continue;
+      // This interval is exactly one screen long. The rest of a tall section
+      // remains freely scrollable, including the full list of requests.
       const covered = height - gap;
-      const threshold = Math.min(36, height * .08);
-      const showNext = direction > 0 ? covered >= threshold : gap < threshold;
-      window.scrollBy({top:showNext ? gap : -covered, behavior:'smooth'});
+      const progress = direction > 0 ? covered : gap;
+      const start = scrollY - direction * progress;
+      const justCrossed = mobile && direction * (start - origin) > height * .22;
+      const advance = progress >= (justCrossed ? height * .4 : threshold);
+      const target = advance ? start + direction * height : start;
+      window.scrollTo({top:target, behavior:'smooth'});
       return;
     }
   }
   function scheduleSettle() {
     clearTimeout(settleTimer);
-    if (gestureStart !== null && !touching) settleTimer = setTimeout(settle, 115);
+    if (gestureStart !== null && !touching) settleTimer = setTimeout(settle, desktop.matches ? 115 : 75);
   }
   function beginGesture() {
     if (reduce.matches) return;
@@ -400,7 +434,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function onScroll() {
     if (gestureStart !== null) scheduleSettle();
-    if (!ticking && desktop.matches && !reduce.matches) {
+    if (!ticking && !reduce.matches) {
       ticking = true;
       requestAnimationFrame(draw);
     }
@@ -438,42 +472,20 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
     onScroll();
   }
-  function enter(text) {
-    seen.add(text);
-    text.classList.remove('waiting');
-    text.classList.add('appearing');
-    observer?.unobserve(text);
-  }
   function applyMotion() {
     cancelSettle();
-    observer?.disconnect();
     root.classList.toggle('motion', !reduce.matches);
     root.classList.toggle('stacked', desktop.matches && !reduce.matches);
+    for (const group of groups) {
+      resetGroup(group);
+      if (reduce.matches) group.texts.forEach(text => text.classList.remove('waiting'));
+    }
     measure();
-    texts.forEach(text => text.classList.remove('waiting', 'appearing'));
-    if (reduce.matches || !('IntersectionObserver' in window)) return;
-    observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting && entry.intersectionRatio >= .12) enter(entry.target);
-      }
-    }, {threshold: .12, rootMargin: '-' + toolbarHeight + 'px 0px 0px'});
-    texts.forEach(text => {
-      if (seen.has(text)) return;
-      text.classList.add('waiting');
-      observer.observe(text);
-    });
-    onScroll();
   }
   function replayVisibleText() {
     if (reduce.matches) return;
-    const section = activeSection();
-    const visible = [...section.querySelectorAll('[data-reveal]')].filter(text => {
-      const rect = text.getBoundingClientRect();
-      return rect.bottom > toolbarHeight && rect.top < innerHeight;
-    });
-    visible.forEach(text => text.classList.remove('appearing'));
-    void section.offsetHeight;
-    visible.forEach(enter);
+    resetGroup(groups[panels.indexOf(activeSection())]);
+    onScroll();
   }
   function updateControls() {
     if (!bar) return;
