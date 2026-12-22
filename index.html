@@ -529,14 +529,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 }
 /* Independent, small folds at the thorax combine with the flying stroke. */
 @media (prefers-reduced-motion:no-preference) {
-  /* The compositor interpolates each half-beat between the two poses.
-     A small idle fold (rotate) stays independent of the flying transform. */
-  .butterfly { transition:opacity .32s ease-in-out }
-  .butterfly.airborne { opacity:.8 }
-  .butterfly .legs { transition:opacity .21s ease-out }
-  .butterfly.airborne .legs { opacity:0 }
-  .butterfly .wing { will-change:transform; transition:transform 115ms cubic-bezier(.37,0,.63,1) }
-  .butterfly-profile .wing { transition-duration:130ms }
+  .butterfly .wing { will-change:transform }
   .butterfly .legs { will-change:opacity }
   .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
   @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
@@ -1511,156 +1504,305 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       });
     });
   }
-  // The page and both insects share one frame clock. Scroll only changes
-  // the target. The second part of the flight can run without layout reads.
-  const poses = butterflies.map(() => ({}));
+  // A flight is a short, finite set of transform keyframes. Scroll chooses
+  // the destination. The browser can play the whole arc without a JS timer.
+  const legs = butterflies.map(node => node.querySelector('.legs'));
   const arcHeights = [.25, -.025, .055, .125];
-  let flight = null, goal = 0, previous = 0;
-  const steering = {};
-  const crossingTime = 1.30;
-  let frameTime = 0;
-  let offsets = [], shortcut = false, width = 0;
+  const offsets = [];
+  const sampleMs = 1000/32;
+  let width, goal, destination, route, anchor, furthest = 0;
+  let resting, correction;
+  const nativeFlight = 'KeyframeEffect' in window && 'Animation' in window;
+  const prepared = new Map();
+  const round = n => Math.round(n*1000)/1000;
 
-  // Exact critically damped motion for one frame. Keep velocity through
-  // reversals, including on high refresh-rate screens.
-  function follow(state, key, target, rate, dt, snap, epsilon = .04) {
+  function perch(index, j, offset = offsets[index]) {
+    const point = perches[index][j];
+    return {x:point.x, y:Math.max(-size, point.y - offset), angle:j ? -12 : 5, lift:0, fold:0};
+  }
+
+  function transform(p, j) {
+    const scale = (1 + .32*p.lift*p.lift) * (j ? .74 : 1);
+    return 'translate3d(' + round(p.x) + 'px,' + round(p.y+barHeight) + 'px,0)' + pivots[j] +
+      ' rotate(' + round(p.angle) + 'deg) scale(' + round(scale) + ')';
+  }
+
+  function wingTransform(j, k, fold) {
+    if (!j) return 'perspective(380px) rotateY(' + (k ? -57 : 57)*fold + 'deg)';
+    return k ? 'rotate(' + 11*fold + 'deg) scaleX(' + (1-.28*fold) + ')'
+             : 'rotate(' + -21*fold + 'deg)';
+  }
+
+  function cancelFlight() {
+    clearTimeout(correction);
+    if (!route) return;
+    for (const animation of route.animations) animation.cancel();
+    route = null;
+  }
+
+  function land(index) {
+    cancelFlight();
+    if (destination !== index && nativeFlight && !reduce.matches) prepareAdjacent(index);
+    destination = index;
+    resting = perches[index].map((_, j) => perch(index,j));
+    for (let j = 0; j < butterflies.length; j++) {
+      butterflies[j].style.transform = transform(resting[j],j);
+    }
+  }
+
+  // Read the last displayed pose from the running animation's clock. This
+  // also preserves velocity and wing phase when the visitor turns around.
+  function currentFrame() {
+    if (!route) return {progress:destination, pair:resting, time:0};
+    return sample(route.frames, (route.animations[0].currentTime || 0)/sampleMs);
+  }
+
+  function sample(frames, position) {
+    const pos = Math.min(frames.length-1, position);
+    const n = Math.floor(pos);
+    const a = frames[n], b = frames[n+1];
+    if (!b) return a;
+    const mix = (x,y) => x + (y-x)*(pos-n);
+    const pair = a.pair.map((p,j) => {
+      const result = {};
+      for (const key in p) result[key] = mix(p[key],b.pair[j][key] ?? 0);
+      return result;
+    });
+    return {pair, progress:mix(a.progress,b.progress), time:mix(a.time,b.time)};
+  }
+
+  // Integrate a damped response at a fixed interval while building the
+  // route. Actual playback interpolates at the display's own refresh rate.
+  function approach(p, key, target, rate) {
+    const dt = sampleMs / 1000;
+    const delta = p[key] - target;
     const speed = key + 'Speed';
-    if (!snap && state[key] != null) {
-      const delta = state[key] - target;
-      const slope = state[speed] + rate*delta;
-      const decay = Math.exp(-rate*dt);
-      const remaining = (delta + slope*dt)*decay;
-      const velocity = (state[speed] - rate*slope*dt)*decay;
-      if (Math.abs(remaining) + Math.abs(velocity)/rate > epsilon) {
-        state[speed] = velocity;
-        state[key] = target + remaining;
-        return;
-      }
-    }
-    state[key] = target;
-    state[speed] = 0;
+    const v = p[speed] || 0;
+    const slope = v + rate*delta;
+    const decay = Math.exp(-rate*dt);
+    p[key] = target + (delta + slope*dt)*decay;
+    p[speed] = (v - rate*slope*dt)*decay;
   }
 
-  // Only write a wing transform at the turning points of a beat.
-  function flapWings(j, pose, now, flying) {
-    if (pose.flying !== flying) {
-      butterflies[j].classList.toggle('airborne', flying);
-      pose.flying = flying;
-      pose.takeoff = now;
-    }
-    const beat = flying ? Math.floor((now-pose.takeoff)/(j ? 130 : 115)) : -1;
-    if (beat === pose.beat) return;
-    pose.beat = beat;
-    const fold = beat >= 0 && beat%2 === 0 ? pose.lift : 0;
-    const [first,second] = wings[j];
-    if (j) {
-      first.style.transform = 'rotate(' + (-21*fold) + 'deg)';
-      second.style.transform = 'rotate(' + (11*fold) + 'deg) scaleX(' + (1-.28*fold) + ')';
-    } else {
-      const angle = 57*fold;
-      first.style.transform = 'perspective(380px) rotateY(' + angle + 'deg)';
-      second.style.transform = 'perspective(380px) rotateY(' + -angle + 'deg)';
-    }
-  }
-
-  function fly(now) {
-    // Spread a late frame over several refreshes. Reset the clock
-    // after a pause and never try to make up time spent in a hidden tab.
-    const elapsed = previous ? Math.min(.05, Math.max(0, now-previous)/1000) : 0;
-    const dt = frameTime && elapsed ? frameTime + .34*(elapsed-frameTime) : elapsed;
-    const snap = flight === null || reduce.matches;
-    const gap = goal - flight;
-    if (snap) {
-      flight = goal;
-      shortcut = false;
-    } else {
-      // For a fast jump (e.g. the contact link), steer to the visible
-      // heading instead of racing through all intervening letters.
-      if (Math.abs(gap) > 1.04) shortcut = true;
-      const step = dt / crossingTime;
-      flight = shortcut || Math.abs(gap) <= step ? goal : flight + Math.sign(gap)*step;
-    }
-    // Ease the scroll signal before projecting it onto the arc. A fast
-    // reversal first slows the pair, then banks them back towards the text.
-    follow(steering, 'progress', flight, 32, dt, snap || shortcut, .0002);
-    const pos = reduce.matches ? Math.round(goal) : steering.progress;
-    const direction = Math.max(-1, Math.min(1, steering.progressSpeed * crossingTime));
-    const i = Math.min(perches.length - 2, Math.floor(pos));
+  function buildRoute(from, index, targets, direct = false) {
+    const distance = Math.abs(index - from.progress);
+    const direction = Math.sign(index - from.progress);
+    const i = Math.min(perches.length-2, Math.floor(Math.min(index,from.progress)+1e-6));
     const side = i % 2 ? -1 : 1;
-    const height = viewport;
     const narrowTurn = i === 1 && width <= 760;
     const stagger = i < 2 && !narrowTurn ? .05 : .016;
     const separation = narrowTurn ? 1.85 : .98;
-    const rate = shortcut ? 6.0 : 19;
-    // Follow long text exactly when the butterflies are already perched.
-    const fixed = snap || (!shortcut && !previous && gap === 0 && Number.isInteger(pos));
-    let moving = flight !== goal || steering.progress !== flight;
-    let distanceToPerch = 0;
-    for (let j = 0; j < butterflies.length; j++) {
-      const node = butterflies[j], pose = poses[j];
-      // Let the butterfly on the outside of the turn lead the pair.
-      const delay = stagger * (side > 0 ? 1-j : j);
-      const progress = clamp01((pos - i - delay) / (1-stagger));
-      // Spread the fastest part of a sweep across more of the crossing.
-      const u = progress + (i === 1 || (i === 2 && width <= 760)
-        ? .016*Math.sin(2*Math.PI*progress) : .006*Math.sin(4*Math.PI*progress));
-      const t = u*u*(3 - 2*u);
-      const lift = u === 1 ? 0 : Math.sin(Math.PI*u);
-      const wave = shortcut ? 0 : lift*lift;
-      const start = perches[i][j], end = perches[i+1][j];
-      const sy = start.y - offsets[i], ey = end.y - offsets[i+1];
-      const room = side > 0 ? width - Math.max(start.x,end.x) : Math.min(start.x,end.x);
-      const reach = Math.max(0, Math.min(width*.54 - Math.abs(end.x-start.x), room - size*1.25));
-      // One continuous arc, with a small upward motion at either end.
-      const x = start.x + (end.x-start.x)*t + wave * (
-        side*(reach*.77 + size*.26*Math.sin(2*Math.PI*u)) + size*(j-.5)*separation
-      );
-      const arc = arcHeights[i] + .061*j;
-      const clearance = Math.max(0, (u < .5 ? sy : ey) - size*(j ? .65 : .84) - 2);
-      const settle = Math.sin(Math.PI * clamp01(Math.min(u, 1-u) / .23));
-      // Complete the vertical crossing first. This leaves the last
-      // wingbeat free to descend onto a stroke, in either direction.
-      const v = clamp01((u - .135) / .73);
-      const glide = v*v*(3-2*v);
-      const rise = Math.sin(Math.PI*v);
-      const y = reduce.matches ? (u === 0 ? sy : ey)
-        : shortcut ? Math.max(-size,sy)*(1-t) + Math.max(-size,ey)*t
-        : Math.max(-size,sy)*(1-glide) + Math.max(-size,ey)*glide
-        + (height*arc + size*.25)*rise*rise - Math.min(size*.33,clearance)*settle*settle;
-      const tilt = j ? -12 - wave*8 : 5 + wave*(direction*side*40 + Math.sin(2*Math.PI*u)*10);
-      follow(pose, 'x', x, rate, dt, fixed);
-      follow(pose, 'y', y, rate, dt, fixed);
-      follow(pose, 'angle', tilt, 11.5, dt, fixed, .08);
-      const distance = Math.hypot(x-pose.x, y-pose.y);
-      distanceToPerch = Math.max(distanceToPerch, distance);
-      const effort = shortcut ? Math.min(1, distance/(size*2)) : lift;
-      follow(pose, 'lift', effort, 20, dt, fixed, .002);
-      if (distance || pose.angle !== tilt || pose.lift !== effort) moving = true;
-      const stroke = pose.lift;
-      const scale = (1 + stroke*stroke*.32) * (j ? .74 : 1);
-      flapWings(j, pose, now, moving && stroke > .12);
-      node.style.transform = 'translate3d(' + pose.x + 'px,' + (pose.y+barHeight) + 'px,0)' + pivots[j] + ' rotate(' + pose.angle + 'deg) scale(' + scale + ')';
+    const travel = direct ? 30 : Math.max(7, Math.round(distance*40));
+    const frames = [from];
+    const ends = targets.map((target,j) => {
+      const start = index === i ? target : perch(i,j,groups[i].excess);
+      const end = index === i+1 ? target : perch(i+1,j,0);
+      const room = side > 0 ? width-Math.max(start.x,end.x) : Math.min(start.x,end.x);
+      const reach = Math.max(0,Math.min(width*.54-Math.abs(end.x-start.x),room-size*1.25));
+      return {start,end,reach};
+    });
+    for (let n = 1; n <= travel+11; n++) {
+      const t = Math.min(1,n/travel);
+      const time = from.time + n*sampleMs;
+      const progress = from.progress + (index-from.progress)*t;
+      const pair = frames[n-1].pair.map((prev,j) => {
+        const p = {...prev};
+        const delay = stagger * (side > 0 ? 1-j : j);
+        const phase = direct ? t : clamp01((progress-i-delay)/(1-stagger));
+        const u = phase + (i === 1 || (i === 2 && width <= 760)
+          ? .016*Math.sin(2*Math.PI*phase) : .006*Math.sin(4*Math.PI*phase));
+        const lift = Math.sin(Math.PI*u), wave = lift*lift;
+        const {start,end,reach} = ends[j];
+        const a = direct ? from.pair[j] : start;
+        const b = direct ? targets[j] : end;
+        const x = a.x + (b.x-a.x)*u*u*(3-2*u) + (direct ? 0 : wave * (
+          side*(reach*.77 + size*.26*Math.sin(2*Math.PI*u)) + size*(j-.5)*separation
+        ));
+        // Finish the vertical crossing before the last wingbeat so the feet
+        // descend onto the top of the glyph from either direction.
+        const v = clamp01((u-.135)/.73);
+        const clearance = Math.max(0,(u < .5 ? a.y : b.y) - size*(j ? .65 : .84)-2);
+        const settle = Math.sin(Math.PI*clamp01(Math.min(u,1-u)/.23));
+        const arc = direct ? size*.75 : viewport*(arcHeights[i]+.061*j)+size*.25;
+        const y = a.y + (b.y-a.y)*v*v*(3-2*v) + arc*Math.sin(Math.PI*v)**2
+          - Math.min(size*.33,clearance)*settle*settle;
+        const bank = direct ? Math.sign(b.x-a.x)*24 : direction*side*40+Math.sin(2*Math.PI*u)*10;
+        approach(p,'x',x,19);
+        approach(p,'y',y,19);
+        approach(p,'angle',j ? -12-wave*8 : 5+wave*bank,12);
+        approach(p,'lift',lift,20);
+        p.fold = p.lift*(.5-.5*Math.cos(2*Math.PI*time/(j ? 260 : 230)));
+        return p;
+      });
+      frames.push({progress,pair,time});
     }
-    previous = moving ? now : 0;
-    frameTime = moving ? dt : 0;
-    if (!moving || (Number.isInteger(goal) && distanceToPerch < 3)) shortcut = false;
-    return moving;
+    frames[frames.length-1] = {progress:index, pair:targets, time:frames[frames.length-1].time};
+    return frames;
   }
 
-  let ticking = false, dirty = true;
-  function scheduleFrame() {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(draw);
+  function createFlight(frames, direct = false) {
+    const animations = [];
+    const options = {duration:(frames.length-1)*sampleMs, fill:'both'};
+    const add = (node, keys) => {
+      animations.push(new Animation(new KeyframeEffect(node,keys,options), document.timeline));
+    };
+    for (let j = 0; j < butterflies.length; j++) {
+      const path = frames.map(frame => frame.pair[j]);
+      add(butterflies[j],path.map(p => ({transform:transform(p,j), opacity:round(1-.2*p.lift)})));
+      // Skip flat parts of the leg fade and interpolate between wingbeat extrema.
+      const feet = [], beats = [];
+      path.forEach((p,n) => {
+        const offset = n/(path.length-1);
+        const prev = path[n-1], next = path[n+1];
+        if (!prev || !next || Math.min(prev.lift,p.lift,next.lift) < 1/3) {
+          feet.push({offset,opacity:round(clamp01(1-3*p.lift))});
+        }
+        if (!prev || !next || (p.fold-prev.fold)*(next.fold-p.fold) <= 0) {
+          beats.push({offset,fold:round(p.fold)});
+        }
+      });
+      add(legs[j],feet);
+      wings[j].forEach((wing,k) => add(wing,beats.map(({offset,fold}) => ({
+        offset, transform:wingTransform(j,k,fold), easing:'ease-in-out'
+      }))));
+    }
+    return {frames,animations,direct};
+  }
+
+  // Parse both likely paths while the page is idle. Never wait for idle work
+  // on a swipe. Geometry changes invalidate even a partially prepared pair.
+  let generation = 0;
+  function prepareAdjacent(start) {
+    const token = ++generation;
+    const idle = window.requestIdleCallback || (fn => setTimeout(fn,100));
+    for (const index of [start-1,start+1]) {
+      if (!perches[index]) continue;
+      idle(() => {
+        if (generation !== token || route || reduce.matches) return;
+        const pair = perches[start].map((_,j) => perch(start,j,index > start ? groups[start].excess : 0));
+        const targets = perches[index].map((_,j) => perch(index,j,index < start ? groups[index].excess : 0));
+        const frames = buildRoute({pair,progress:start,time:0},index,targets);
+        prepared.set(index,createFlight(frames));
+      });
     }
   }
-  function draw(now) {
-    ticking = false;
-    if (dirty) {
-      dirty = false;
-      updateSections();
+
+  // If the heading scrolls inside a tall section during flight, bend just the
+  // remaining path toward the new letter position without another takeoff.
+  function adjustLanding() {
+    if (!route) return;
+    const {frames} = route;
+    const end = frames[frames.length-1];
+    const targets = end.pair.map((_,j) => perch(destination,j));
+    if (samePosition(end.pair,targets)) return;
+    const from = currentFrame();
+    const pos = (from.time-frames[0].time)/sampleMs;
+    const count = Math.max(9,Math.ceil(frames.length-1-pos));
+    const tail = [from];
+    for (let n = 1; n < count; n++) {
+      const f = sample(frames,pos+n);
+      const t = Math.min(1,n/Math.min(count,17));
+      const weight = t*t*(3-2*t);
+      const pair = f.pair.map((p,j) => ({...p,
+        x:p.x+(targets[j].x-end.pair[j].x)*weight,
+        y:p.y+(targets[j].y-end.pair[j].y)*weight
+      }));
+      tail.push({pair,time:from.time+n*sampleMs,progress:f.progress});
     }
-    if (fly(now)) scheduleFrame();
+    tail.push({pair:targets,time:from.time+count*sampleMs,progress:destination});
+    play(destination,createFlight(tail,route.direct));
+  }
+
+  function samePosition(a,b) {
+    return a.every((p,j) => p.x === b[j].x && p.y === b[j].y);
+  }
+
+  function play(index,flight) {
+    cancelFlight();
+    generation++;
+    prepared.clear();
+    destination = index;
+    route = flight;
+    // A shared start time avoids an extra stationary frame at a turn.
+    const now = document.timeline.currentTime;
+    for (const animation of flight.animations) {
+      if (now == null) animation.play();
+      else animation.startTime = now;
+    }
+    route.animations[0].onfinish = () => {
+      if (route !== flight) return;
+      adjustLanding();
+      if (route !== flight) return;
+      land(index);
+      prepareAdjacent(index);
+    };
+  }
+
+  function depart(index, offset = offsets[index]) {
+    const cached = prepared.get(index);
+    const targets = perches[index].map((_,j) => perch(index,j,offset));
+    if (cached && samePosition(cached.frames[0].pair,resting) &&
+        samePosition(cached.frames[cached.frames.length-1].pair,targets)) {
+      play(index,cached);
+    } else {
+      const from = currentFrame();
+      const distance = Math.abs(index-from.progress);
+      // After skipping a section the pair is between arcs. Keep steering
+      // from the current pose until landing, even if the user reverses.
+      const direct = route?.direct || distance > 1.001 || distance < .02;
+      play(index,createFlight(buildRoute(from,index,targets,direct),direct));
+    }
+  }
+
+  function updateFlight() {
+    const nearest = Math.round(goal);
+    if (destination == null || reduce.matches || !nativeFlight) {
+      furthest = goal;
+      land(nearest);
+      return;
+    }
+    if (anchor != null) {
+      if (goal !== anchor) return;
+      anchor = null;
+    }
+    // Ignore trackpad noise. Once the gesture commits, do not restart
+    // an animation on every scroll event or during magnetic settling.
+    let next = destination;
+    const threshold = .12;
+    if (Number.isInteger(goal)) next = furthest = goal;
+    else if (goal > destination) {
+      furthest = Math.min(furthest,goal);
+      if (goal-furthest > threshold) next = Math.ceil(goal-threshold);
+    } else {
+      furthest = Math.max(furthest,goal);
+      if (furthest-goal > threshold) next = Math.floor(goal+threshold);
+    }
+    if (next !== destination) {
+      furthest = goal;
+      depart(next);
+    } else if (route) {
+      const end = route.frames[route.frames.length-1];
+      const p = perch(next,0);
+      clearTimeout(correction);
+      if (end.pair[0].y !== p.y || end.pair[0].x !== p.x) {
+        correction = setTimeout(adjustLanding,70);
+      }
+    } else {
+      // The heading itself can scroll within a section longer than one screen.
+      const p = perch(next,0);
+      if (resting[0].y !== p.y || resting[0].x !== p.x) land(next);
+    }
+  }
+
+  let ticking = false;
+  function scheduleFrame() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      updateSections();
+      updateFlight();
+    });
   }
 
   function resetGroup(group) {
@@ -1891,6 +2033,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     if (!viewer.open && gestureStart !== null && !touching) settleTimer = setTimeout(settle, desktop.matches ? 115 : 75);
   }
   function beginGesture(origin = scrollY) {
+    anchor = null;
     if (reduce.matches) return;
     gestureStart ??= origin;
     scheduleSettle();
@@ -1898,7 +2041,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   function onScroll() {
     lastScrollY = scrollY;
     if (gestureStart !== null) scheduleSettle();
-    dirty = true;
     scheduleFrame();
   }
   window.addEventListener('wheel', event => {
@@ -1955,6 +2097,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       if (copy) group.space = (sheet.clientHeight-copy.offsetHeight)/2 + parseFloat(getComputedStyle(copy).paddingTop);
     }
     measurePerches();
+    prepared.clear();
+    generation++;
+    if (!route && !reduce.matches && nativeFlight && destination != null) prepareAdjacent(destination);
     for (let i = 0; i < sheets.length; i++) {
       const group = groups[i], style = sheets[i].style;
       style.setProperty('--excess', group.excess + 'px');
@@ -1964,7 +2109,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function applyMotion() {
     cancelSettle();
-    flight = null;
+    cancelFlight();
+    destination = anchor = null;
     root.classList.toggle('motion', !reduce.matches);
     root.classList.toggle('stacked', desktop.matches && !reduce.matches);
     for (const group of groups) {
@@ -1992,6 +2138,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       cancelSettle();
       target.tabIndex = -1;
       target.focus({preventScroll:true});
+      const index = panels.indexOf(target);
+      if (index >= 0 && index !== destination && !reduce.matches && nativeFlight) {
+        anchor = index;
+        depart(index,0);
+      }
       target.scrollIntoView({behavior:reduce.matches ? 'instant' : 'smooth'});
       try { history.replaceState(null, '', link.hash); } catch { /* Local file preview. */ }
     });
