@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -41,11 +42,13 @@ jobs:
           name: ${{ env.PAGES_ARCHIVE }}
           path: _site
       - name: Wait for the uploaded archive to appear in the run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"
           for delay in 2 3 5 8 12 15; do
             sleep "$delay"
-            if curl -fsS --max-time 10 "$api?name=$PAGES_ARCHIVE" |
+            if curl -fsS --max-time 10 -H "Authorization: Bearer $GH_TOKEN" "$api?name=$PAGES_ARCHIVE" |
               jq -e --arg name "$PAGES_ARCHIVE" 'any(.artifacts[]; .name == $name and .expired == false)' >/dev/null; then
               exit 0
             fi
