@@ -97,7 +97,7 @@ main { overflow-x:clip }
   .stacked .panel:not(:last-child) .track { display:flow-root; margin-bottom:calc(-1 * var(--screen)) }
   .stacked .panel:not(:last-child) .track::after { content:""; display:block; height:var(--screen) }
   .stacked .panel:not(:last-child) .sheet { position:sticky; top:calc(var(--bar) - var(--excess,0px)) }
-  .stacked .panel:not(:last-child) .sheet::after { content:""; position:absolute; inset:0; background:var(--ink); pointer-events:none; opacity:var(--shade,0) }
+  .stacked .sheet-shade { position:absolute; inset:0; background:var(--ink); pointer-events:none; opacity:0 }
 }
 /* Portrait and introduction */
 .mast { min-height:clamp(72px,6.15vw,108px); display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--ink); font-size:clamp(1rem,1.34vw,1.375rem) }
@@ -513,30 +513,40 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   clip-path:inset(var(--bar) 0 0)
 }
 .butterfly {
-  position:absolute; top:0; left:0; width:var(--wingspan);
+  position:absolute; top:0; left:0; width:var(--wingspan); aspect-ratio:160/134;
   transform:translate(-150%,-150%); will-change:transform
 }
-.butterfly svg { display:block; width:100%; overflow:visible }
+/* Composite whole wings. Their paths stay static through every beat. */
+.butterfly svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; transform-box:border-box }
 /* Pivots sit between the two feet in the 160 by 134 SVG viewBox. */
 .butterfly-open { --foot-x:50%; --foot-y:96.27% }
 .butterfly-profile { --foot-x:26.875%; --foot-y:92.54% }
 .butterfly { transform-origin:var(--foot-x) var(--foot-y) }
-.butterfly-open .wing-left, .butterfly-open .wing-right { transform-origin:80px 62px }
-.butterfly-profile .wing-far, .butterfly-profile .wing-near { transform-origin:42px 99px }
+.butterfly-open .wing { transform-origin:50% 46.268657% }
+.butterfly-profile .wing { transform-origin:26.25% 73.880597% }
 @media (max-width:760px) {
   :root { --wingspan:clamp(37px,10.7vw,53px) }
 }
 /* Independent, small folds at the thorax combine with the flying stroke. */
 @media (prefers-reduced-motion:no-preference) {
+  /* The compositor interpolates each half-beat between the two poses.
+     A small idle fold (rotate) stays independent of the flying transform. */
+  .butterfly { transition:opacity .32s ease-in-out }
+  .butterfly.airborne { opacity:.8 }
+  .butterfly .legs { transition:opacity .21s ease-out }
+  .butterfly.airborne .legs { opacity:0 }
+  .butterfly .wing { will-change:transform; transition:transform 115ms cubic-bezier(.37,0,.63,1) }
+  .butterfly-profile .wing { transition-duration:130ms }
+  .butterfly .legs { will-change:opacity }
   .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
   @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
   .butterfly-open .wing-left  { --fold:24deg }
   .butterfly-open .wing-right { --fold:-24deg }
   .butterfly-profile .wing-far  { --fold:-7deg }
   .butterfly-profile .wing-near { --fold:5deg }
-  .butterfly-open svg > g { animation:rest-open 4.6s ease-in-out infinite }
-  .butterfly-profile svg > g { animation:rest-profile 5.3s ease-in-out .62s infinite }
-  .viewing-certificate .butterfly svg > g { animation-play-state:paused }
+  .butterfly-open .wing { animation:rest-open 4.6s ease-in-out infinite }
+  .butterfly-profile .wing { animation:rest-profile 5.3s ease-in-out .62s infinite }
+  .viewing-certificate .butterfly .wing { animation-play-state:paused }
   @keyframes rest-open {
     0%, 8%, 35%, 55%, 100% { rotate:y 0deg }
     22% { rotate:y var(--fold) }
@@ -1102,8 +1112,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 </main>
 <div class="butterfly-flight" aria-hidden="true">
   <div class="butterfly butterfly-open">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-<g class="wing-left">
+<svg class="wing wing-left" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q40 105 30 117Q44 115 54 109Q66 120 74 105C81 92 77 74 78 64Z"/>
 <path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 34 114M77 70Q62 102 54 109M77 75Q74 97 70 111"/>
 <path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q42 102 37 110Q50 108 54 104Q65 117 74 104Q67 120 54 109Q44 115 30 117Q40 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
@@ -1111,8 +1120,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 <path fill="#051f45" stroke="none" d="M78 62C55 32 39 24 23 20L25 25L14 19L16 32L11 29Q11 17 5 5C40 14 65 32 78 62Z"/>
 <path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
 <path stroke="#f8d7dc" stroke-width="2.7" d="M14 12l1 .5M23 16l1 .5M33 20l1 .5"/>
-</g>
-<g class="wing-right">
+</svg>
+<svg class="wing wing-right" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <g transform="translate(160 0) scale(-1 1)">
 <path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q40 105 30 117Q44 115 54 109Q66 120 74 105C81 92 77 74 78 64Z"/>
 <path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 34 114M77 70Q62 102 54 109M77 75Q74 97 70 111"/>
@@ -1122,22 +1131,24 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 <path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
 <path stroke="#f8d7dc" stroke-width="2.7" d="M14 12l1 .5M23 16l1 .5M33 20l1 .5"/>
 </g>
-</g>
+</svg>
+<svg class="legs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path class="feet" stroke-width="3.5" d="M76 90Q70 102 75 118L72 130H68M84 90Q90 102 85 117L88 128H92"/>
+</svg>
+<svg class="body" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path stroke-width="2.4" d="M80 47C80 36 75 28 65 22M80 47Q82 30 95 22"/>
 <path fill="#051f45" stroke="none" d="M62 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M92 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M76 53C64 37 95 37 84 53Q89 61 84 73C85 89 83 111 80 111S75 89 76 73Q71 60 76 53Z"/>
 <path stroke="#f2c4cd" stroke-width="1.7" d="M79 55Q76 60 78 66M78 77h4M78 84h4"/>
 </svg>
   </div>
   <div class="butterfly butterfly-profile">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-<g class="wing-far">
+<svg class="wing wing-far" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f2c4cd" stroke-linejoin="miter" d="M42 99C44 64 72 22 111 5C106 29 136 48 122 67C145 70 146 99 155 116Q141 110 133 119C114 132 81 125 42 99Z"/>
 <path fill="#051f45" stroke="none" d="M42 99C44 64 72 22 111 5Q108 20 117 33L107 24L105 33L100 23C80 34 54 66 42 99Z"/>
 <path stroke-width="1.9" d="M42 98Q89 78 122 67M101 73Q103 57 123 44M129 69Q139 78 151 113"/>
 <path stroke="#f2c4cd" d="M104 14l-1 1M96 19l-1 1"/>
-</g>
-<g class="wing-near">
+</svg>
+<svg class="wing wing-near" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f8d7dc" stroke-linejoin="miter" d="M42 99C58 72 101 59 120 76Q133 85 131 95Q126 108 140 124Q124 117 114 119Q108 125 98 121Q85 124 72 116Q50 111 42 99Z"/>
 <path stroke-width="1.9" d="M46 100Q89 83 119 76M46 100Q89 89 131 95M46 100Q92 91 130 106M46 100Q85 101 114 119M46 100Q76 108 98 121"/>
 <path fill="#051f45" stroke="none" d="M48 104Q87 119 111 115Q122 113 131 117Q125 103 131 94Q126 108 140 124Q124 117 114 119Q108 125 98 121Q71 124 48 104ZM103 84a3.1 3.1 0 1 1 6.2 0a3.1 3.1 0 1 1-6.2 0M111 91a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1-6.6 0M112 100a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0"/>
@@ -1145,8 +1156,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 <path fill="#051f45" stroke="none" d="M24 50C24 35 24 21 18 5C52 17 67 31 84 47L89 56Q69 35 43 24L47 33L32 21L30 37L26 30Z"/>
 <path stroke-width="2" d="M41 98Q42 55 30 20M41 98Q54 66 64 47Q73 48 88 57M64 47Q61 35 48 23M37 54Q46 39 51 28M40 77Q35 55 24 43M51 75Q74 72 87 66"/>
 <path stroke="#f8d7dc" d="M27 13l1 .6M37 18l1 .5M50 24l1 1M65 34l1 1"/>
-</g>
+</svg>
+<svg class="legs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path class="feet" stroke-width="4" d="M45 103Q33 106 36 114L33 122L29 121M53 109Q46 114 51 119L53 126L57 127"/>
+</svg>
+<svg class="body" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path stroke-width="2.4" d="M36 97Q19 81 6 84M36 96Q27 77 15 73"/>
 <path fill="#051f45" stroke="none" d="M3 84a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M12 73a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M38 92Q46 93 49 99Q55 98 60 107Q82 125 73 122Q62 119 53 114Q42 110 40 104Q28 103 33 95Z"/>
 </svg>
@@ -1366,6 +1380,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   const root = document.documentElement;
   const panels = [...document.querySelectorAll('.panel')];
   const sheets = panels.map(panel => panel.querySelector('.sheet'));
+  const shades = sheets.slice(0,-1).map(sheet => {
+    const shade = document.createElement('div');
+    shade.className = 'sheet-shade';
+    sheet.append(shade);
+    return shade;
+  });
   const coverageBySheet = [];
   const groups = panels.map(panel => ({
     items: [...panel.querySelectorAll('[data-reveal]')],
@@ -1429,6 +1449,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const choice = button.dataset.lilyChoice;
       if (choice === root.dataset.lily) return;
       chooseLily(choice);
+      measure();
       const link = new URL(location.href);
       link.searchParams.set('lily', choice);
       try { history.replaceState(null, '', link); } catch { /* Offline preview. */ }
@@ -1436,7 +1457,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function setCleanSection() {
     const middle = (innerHeight + barHeight) / 2;
-    const section = panels.filter(panel => panel.getBoundingClientRect().top <= middle).pop();
+    const section = panels.filter((_, i) => groups[i].top <= scrollY + middle).pop();
     cleanLink.hash = section && section !== panels[0] ? section.id : '';
   }
   cleanLink.addEventListener('focus', setCleanSection);
@@ -1445,7 +1466,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
   // Follow the rendered type, including kerning and responsive line breaks.
   const butterflies = [...document.querySelectorAll('.butterfly')];
-  const wings = butterflies.map(node => node.querySelectorAll('svg > g'));
+  const wings = butterflies.map(node => node.querySelectorAll('.wing'));
+  const pivots = butterflies.map(node => {
+    const style = getComputedStyle(node);
+    return ' translate(-' + style.getPropertyValue('--foot-x').trim() + ',-' + style.getPropertyValue('--foot-y').trim() + ')';
+  });
   const clamp01 = n => Math.max(0, Math.min(1, n));
   const lettering = document.createElement('canvas').getContext('2d');
   const letterRange = document.createRange();
@@ -1489,23 +1514,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   // The page and both insects share one frame clock. Scroll only changes
   // the target. The second part of the flight can run without layout reads.
   const poses = butterflies.map(() => ({}));
-  const arcHeights = [.28, -.025, .065, .135];
-  const feet = butterflies.map(node => node.querySelector('.feet'));
-  let flight = null, goal = 0, previous = 0, direction = 1, phase = 0;
+  const arcHeights = [.25, -.025, .055, .125];
+  let flight = null, goal = 0, previous = 0;
+  const steering = {};
+  const crossingTime = 1.30;
+  let frameTime = 0;
   let offsets = [], shortcut = false, width = 0;
-
-  function trackFlight(bounds, height) {
-    viewport = height;
-    width = innerWidth;
-    // A long section scrolls past with its own heading before take-off.
-    offsets = bounds.map(r => reduce.matches ? barHeight - r.top :
-      Math.min(Math.max(0, barHeight - r.top), Math.max(0, r.height - height)));
-    goal = 0;
-    for (let i = 1; i < bounds.length; i++) {
-      goal += clamp01((height + barHeight - bounds[i].top) / height);
-    }
-    if (Math.abs(goal - Math.round(goal)) < .002) goal = Math.round(goal);
-  }
 
   // Exact critically damped motion for one frame. Keep velocity through
   // reversals, including on high refresh-rate screens.
@@ -1527,8 +1541,33 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     state[speed] = 0;
   }
 
+  // Only write a wing transform at the turning points of a beat.
+  function flapWings(j, pose, now, flying) {
+    if (pose.flying !== flying) {
+      butterflies[j].classList.toggle('airborne', flying);
+      pose.flying = flying;
+      pose.takeoff = now;
+    }
+    const beat = flying ? Math.floor((now-pose.takeoff)/(j ? 130 : 115)) : -1;
+    if (beat === pose.beat) return;
+    pose.beat = beat;
+    const fold = beat >= 0 && beat%2 === 0 ? pose.lift : 0;
+    const [first,second] = wings[j];
+    if (j) {
+      first.style.transform = 'rotate(' + (-21*fold) + 'deg)';
+      second.style.transform = 'rotate(' + (11*fold) + 'deg) scaleX(' + (1-.28*fold) + ')';
+    } else {
+      const angle = 57*fold;
+      first.style.transform = 'perspective(380px) rotateY(' + angle + 'deg)';
+      second.style.transform = 'perspective(380px) rotateY(' + -angle + 'deg)';
+    }
+  }
+
   function fly(now) {
-    const dt = previous ? Math.min(.05, Math.max(0, now-previous)/1000) : 0;
+    // Spread a late frame over several refreshes. Reset the clock
+    // after a pause and never try to make up time spent in a hidden tab.
+    const elapsed = previous ? Math.min(.05, Math.max(0, now-previous)/1000) : 0;
+    const dt = frameTime && elapsed ? frameTime + .34*(elapsed-frameTime) : elapsed;
     const snap = flight === null || reduce.matches;
     const gap = goal - flight;
     if (snap) {
@@ -1538,31 +1577,36 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       // For a fast jump (e.g. the contact link), steer to the visible
       // heading instead of racing through all intervening letters.
       if (Math.abs(gap) > 1.04) shortcut = true;
-      if (gap) direction = Math.sign(gap);
-      const step = dt / 1.30;
-      flight = shortcut || Math.abs(gap) <= step ? goal : flight + direction*step;
+      const step = dt / crossingTime;
+      flight = shortcut || Math.abs(gap) <= step ? goal : flight + Math.sign(gap)*step;
     }
-    const pos = reduce.matches || shortcut ? Math.round(goal) : flight;
+    // Ease the scroll signal before projecting it onto the arc. A fast
+    // reversal first slows the pair, then banks them back towards the text.
+    follow(steering, 'progress', flight, 32, dt, snap || shortcut, .0002);
+    const pos = reduce.matches ? Math.round(goal) : steering.progress;
+    const direction = Math.max(-1, Math.min(1, steering.progressSpeed * crossingTime));
     const i = Math.min(perches.length - 2, Math.floor(pos));
     const side = i % 2 ? -1 : 1;
     const height = viewport;
     const narrowTurn = i === 1 && width <= 760;
     const stagger = i < 2 && !narrowTurn ? .05 : .016;
     const separation = narrowTurn ? 1.85 : .98;
-    const rate = shortcut ? 6.4 : 21;
+    const rate = shortcut ? 6.0 : 19;
     // Follow long text exactly when the butterflies are already perched.
     const fixed = snap || (!shortcut && !previous && gap === 0 && Number.isInteger(pos));
-    let moving = flight !== goal;
+    let moving = flight !== goal || steering.progress !== flight;
     let distanceToPerch = 0;
-    phase += dt;
     for (let j = 0; j < butterflies.length; j++) {
       const node = butterflies[j], pose = poses[j];
       // Let the butterfly on the outside of the turn lead the pair.
       const delay = stagger * (side > 0 ? 1-j : j);
-      const u = clamp01((pos - i - delay) / (1-stagger));
+      const progress = clamp01((pos - i - delay) / (1-stagger));
+      // Spread the fastest part of a sweep across more of the crossing.
+      const u = progress + (i === 1 || (i === 2 && width <= 760)
+        ? .016*Math.sin(2*Math.PI*progress) : .006*Math.sin(4*Math.PI*progress));
       const t = u*u*(3 - 2*u);
       const lift = u === 1 ? 0 : Math.sin(Math.PI*u);
-      const wave = lift*lift;
+      const wave = shortcut ? 0 : lift*lift;
       const start = perches[i][j], end = perches[i+1][j];
       const sy = start.y - offsets[i], ey = end.y - offsets[i+1];
       const room = side > 0 ? width - Math.max(start.x,end.x) : Math.min(start.x,end.x);
@@ -1571,7 +1615,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const x = start.x + (end.x-start.x)*t + wave * (
         side*(reach*.77 + size*.26*Math.sin(2*Math.PI*u)) + size*(j-.5)*separation
       );
-      const arc = arcHeights[i] + .074*j;
+      const arc = arcHeights[i] + .061*j;
       const clearance = Math.max(0, (u < .5 ? sy : ey) - size*(j ? .65 : .84) - 2);
       const settle = Math.sin(Math.PI * clamp01(Math.min(u, 1-u) / .23));
       // Complete the vertical crossing first. This leaves the last
@@ -1580,35 +1624,26 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const glide = v*v*(3-2*v);
       const rise = Math.sin(Math.PI*v);
       const y = reduce.matches ? (u === 0 ? sy : ey)
+        : shortcut ? Math.max(-size,sy)*(1-t) + Math.max(-size,ey)*t
         : Math.max(-size,sy)*(1-glide) + Math.max(-size,ey)*glide
         + (height*arc + size*.25)*rise*rise - Math.min(size*.33,clearance)*settle*settle;
       const tilt = j ? -12 - wave*8 : 5 + wave*(direction*side*40 + Math.sin(2*Math.PI*u)*10);
       follow(pose, 'x', x, rate, dt, fixed);
       follow(pose, 'y', y, rate, dt, fixed);
-      follow(pose, 'angle', tilt, 12, dt, fixed);
+      follow(pose, 'angle', tilt, 11.5, dt, fixed, .08);
       const distance = Math.hypot(x-pose.x, y-pose.y);
       distanceToPerch = Math.max(distanceToPerch, distance);
       const effort = shortcut ? Math.min(1, distance/(size*2)) : lift;
-      follow(pose, 'lift', effort, 20, dt, fixed, .001);
+      follow(pose, 'lift', effort, 20, dt, fixed, .002);
       if (distance || pose.angle !== tilt || pose.lift !== effort) moving = true;
       const stroke = pose.lift;
       const scale = (1 + stroke*stroke*.32) * (j ? .74 : 1);
-      const flap = stroke * (.5 + .5*Math.sin(phase*(j ? 25 : 28) + j*2));
-      feet[j].style.opacity = 1 - stroke;
-      node.style.opacity = 1 - stroke*.20;
-      const [first, second] = wings[j];
-      if (j) {
-        first.style.transform = 'rotate(' + (-21*flap) + 'deg)';
-        second.style.transform = 'rotate(' + (11*flap) + 'deg) scaleX(' + (1-.28*flap) + ')';
-      } else {
-        const angle = 57*flap;
-        first.style.transform = 'perspective(380px) rotateY(' + angle + 'deg)';
-        second.style.transform = 'perspective(380px) rotateY(' + -angle + 'deg)';
-      }
-      node.style.transform = 'translate3d(' + pose.x + 'px,' + (pose.y+barHeight) + 'px,0) translate(calc(-1 * var(--foot-x)),calc(-1 * var(--foot-y))) rotate(' + pose.angle + 'deg) scale(' + scale + ')';
+      flapWings(j, pose, now, moving && stroke > .12);
+      node.style.transform = 'translate3d(' + pose.x + 'px,' + (pose.y+barHeight) + 'px,0)' + pivots[j] + ' rotate(' + pose.angle + 'deg) scale(' + scale + ')';
     }
     previous = moving ? now : 0;
-    if (!moving || distanceToPerch < 3) shortcut = false;
+    frameTime = moving ? dt : 0;
+    if (!moving || (Number.isInteger(goal) && distanceToPerch < 3)) shortcut = false;
     return moving;
   }
 
@@ -1640,39 +1675,38 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     item.classList.add('appearing');
   }
   function updateSections() {
-    const height = innerHeight - barHeight;
-    // A pinned sheet still intersects the viewport when its successor covers it.
-    // The normal-flow section bounds describe the part actually visible.
-    const bounds = panels.map(panel => panel.getBoundingClientRect());
-    trackFlight(bounds, height);
-    if (reduce.matches) return;
-    const entering = [], leaving = [];
-    for (const [index, rect] of bounds.entries()) {
-      const group = groups[index];
-      const top = Math.max(barHeight, rect.top);
-      const bottom = Math.min(innerHeight, rect.bottom);
-      if (bottom - top <= 1) {
-        if (group.visible) leaving.push(group);
+    const y = scrollY;
+    const bottom = viewport + barHeight;
+    const stacked = desktop.matches && !reduce.matches;
+    goal = 0;
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i];
+      const top = group.top - y;
+      const coverage = clamp01((bottom - top) / viewport);
+      if (i) goal += coverage;
+      // Once a long section reaches its last screen it stays pinned on desktop.
+      offsets[i] = reduce.matches ? barHeight-top : Math.min(group.excess, Math.max(0,barHeight-top));
+      if (reduce.matches) continue;
+      if (stacked && i && coverageBySheet[i] !== coverage) {
+        coverageBySheet[i] = coverage;
+        shades[i-1].style.opacity = coverage * .135;
+      }
+      const start = Math.max(barHeight,top);
+      const end = Math.min(bottom,top + group.height);
+      if (end-start <= 1) {
+        if (group.visible) resetGroup(group);
         continue;
       }
       group.visible = true;
-      for (const item of group.items) {
-        if (!item.classList.contains('waiting')) continue;
-        const line = item.getBoundingClientRect();
-        const exposed = Math.min(bottom, line.bottom) - Math.max(top, line.top);
-        if (exposed > 0 && exposed >= .12 * Math.min(line.height, height)) entering.push(item);
+      const sheetTop = stacked ? Math.max(top, barHeight - group.excess) : top;
+      for (const line of group.lines) {
+        if (!line.item.classList.contains('waiting')) continue;
+        const lineTop = sheetTop + line.top;
+        const exposed = Math.min(end,lineTop+line.height) - Math.max(start,lineTop);
+        if (exposed > 0 && exposed >= line.threshold) enter(line.item);
       }
     }
-    leaving.forEach(resetGroup);
-    entering.forEach(enter);
-    if (desktop.matches) {
-      for (let i = 1; i < bounds.length; i++) {
-        const coverage = Math.max(0, Math.min(1, (innerHeight - bounds[i].top) / height));
-        if (coverageBySheet[i] === coverage) continue;
-        coverageBySheet[i] = coverage;
-        sheets[i - 1].style.setProperty('--shade', coverage * .135);
-      }
-    }
+    if (Math.abs(goal - Math.round(goal)) < .002) goal = Math.round(goal);
   }
   // Leave native scrolling alone until the wheel, trackpad or swipe has settled.
   let gestureStart = null;
@@ -1837,8 +1871,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const height = innerHeight - barHeight;
     const mobile = !desktop.matches;
     const threshold = mobile ? Math.min(84, height * .115) : Math.min(36, height * .08);
-    for (const panel of panels.slice(1)) {
-      const gap = panel.getBoundingClientRect().top - barHeight;
+    for (let i = 1; i < groups.length; i++) {
+      const gap = groups[i].top - scrollY - barHeight;
       if (gap <= 1 || gap >= height - 1) continue;
       // This interval is exactly one screen long. The rest of a tall section
       // remains freely scrollable, including the full list of requests.
@@ -1897,20 +1931,35 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     if (['ArrowUp','ArrowDown','PageUp','PageDown',' '].includes(event.key)) beginGesture();
     else cancelSettle();
   });
+  // Cache the normal-flow bounds, not the sticky position on screen.
+  // Read all geometry before changing any styles.
   function measure() {
     barHeight = bar.offsetHeight;
-    const available = innerHeight - barHeight;
-    for (const sheet of sheets) {
-      const excess = Math.max(0, sheet.getBoundingClientRect().height - available);
-      sheet.style.setProperty('--excess', excess + 'px');
-      // Keep the paired sprigs in the margins when the copy wraps on a small screen.
+    viewport = Math.max(1, innerHeight - barHeight);
+    width = innerWidth;
+    const y = scrollY;
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i], sheet = sheets[i];
+      const panel = panels[i].getBoundingClientRect();
+      const box = sheet.getBoundingClientRect();
+      group.top = y + panel.top;
+      group.height = panel.height;
+      group.excess = Math.max(0, box.height - viewport);
+      group.lines = group.items.map(item => {
+        const rect = item.getBoundingClientRect();
+        const transform = item.classList.contains('appearing') ? getComputedStyle(item).transform : 'none';
+        const shift = transform === 'none' ? 0 : new DOMMatrix(transform).f;
+        return {item, top:rect.top - box.top - shift, height:rect.height, threshold:.12*Math.min(rect.height,viewport)};
+      });
       const copy = sheet.querySelector('.letter, .contact-copy');
-      if (copy) {
-        const space = (sheet.clientHeight - copy.offsetHeight) / 2 + parseFloat(getComputedStyle(copy).paddingTop);
-        sheet.style.setProperty('--paper-space', space + 'px');
-      }
+      if (copy) group.space = (sheet.clientHeight-copy.offsetHeight)/2 + parseFloat(getComputedStyle(copy).paddingTop);
     }
     measurePerches();
+    for (let i = 0; i < sheets.length; i++) {
+      const group = groups[i], style = sheets[i].style;
+      style.setProperty('--excess', group.excess + 'px');
+      if (group.space != null) style.setProperty('--paper-space', group.space + 'px');
+    }
     onScroll();
   }
   function applyMotion() {
