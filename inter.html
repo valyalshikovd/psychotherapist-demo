@@ -14,6 +14,7 @@
   --faint: rgb(5 31 69 / 30%);
   --bar: 0px;
   --window: 100vh;
+  --wingspan: clamp(41px,5.4vw,92px);
   --screen: calc(var(--window) - var(--bar));
   --gutter: clamp(22px, 4.65vw, 90px);
   --body: clamp(1rem, 1.37vw, 1.4rem);
@@ -287,7 +288,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important } }
 
 @media (min-width:1041px) {
-  .panel.about .wrap { padding-block:clamp(36px, 4.6vh, 84px) }
   .topics li { padding-block:clamp(10px, .84vw, 17px) }
 }
 
@@ -382,12 +382,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .lily-options button { padding-inline:7px }
 }
 
-@media (min-width:1041px) {
-  .with-choices .panel.about .wrap { padding-block:clamp(25px, 3.2vh, 70px) }
-}
 @media (max-width:390px) and (max-height:640px) {
   .with-choices .panel.meeting .wrap { padding-top:17px }
-  .with-choices .letter .display { margin-top:.78em }
 }
 /* Open contours are drawn in the coordinate system of the second flower. */
 .lily { aspect-ratio:320/286 }
@@ -517,19 +513,25 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   clip-path:inset(var(--bar) 0 0)
 }
 .butterfly {
-  position:absolute; top:0; left:0; width:clamp(41px,5.4vw,92px);
+  position:absolute; top:0; left:0; width:var(--wingspan);
   transform:translate(-150%,-150%); will-change:transform
 }
 .butterfly svg { display:block; width:100%; overflow:visible }
+/* Pivots sit between the two feet in the 160 by 134 SVG viewBox. */
+.butterfly-open { --foot-x:50%; --foot-y:96.27% }
+.butterfly-profile { --foot-x:26.875%; --foot-y:92.54% }
+.butterfly { transform-origin:var(--foot-x) var(--foot-y) }
+.butterfly .feet { opacity:var(--rest,1) }
 .butterfly-open .wing-left, .butterfly-open .wing-right { transform-origin:80px 62px }
 .butterfly-profile .wing-far, .butterfly-profile .wing-near { transform-origin:42px 99px }
 @media (max-width:760px) {
-  .butterfly { width:clamp(37px,10.7vw,53px) }
-  .panel.meeting .wrap { padding-bottom:max(clamp(58px,15.2vw,76px),6.5vh) }
+  :root { --wingspan:clamp(37px,10.7vw,53px) }
 }
 /* Each pair of wings hinges at the thorax. As the flying stroke takes over,
    --rest fades the smaller folds without starting another frame loop. */
 @media (prefers-reduced-motion:no-preference) {
+  .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
+  @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
   .butterfly-open .wing-left  { --fold:30deg }
   .butterfly-open .wing-right { --fold:-30deg }
   .butterfly-profile .wing-far  { --fold:-7deg }
@@ -551,7 +553,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media print { .butterfly-flight { display:none } }
 
 @media (min-width:761px) and (min-aspect-ratio:4/3) and (max-height:850px) {
-  .panel.about .wrap { padding-block:clamp(24px,3.2vh,32px) }
   .topics li { padding-block:clamp(8px,.59vw,10px); font-size:clamp(1rem,1.3vw,1.35rem) }
   .bio p { line-height:1.41 }
   .stalk-frame { min-height:clamp(110px,15vh,150px); margin-top:14px }
@@ -566,6 +567,22 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .training h2 { margin-bottom:22px }
   .schools li { padding-block:13px; row-gap:8px }
   .certificate-link { margin-top:10px }
+}
+/* Leave the wings room above the top strokes of the headings. */
+.letter .display { margin-top:calc(var(--wingspan)*.89) }
+.lily-contact { margin-bottom:calc(var(--wingspan)*.82) }
+@media (min-width:761px) {
+  .panel.about .wrap { padding-block:calc(var(--wingspan)*.62) max(13px,1.8vh) }
+  .panel.education .wrap { padding-top:max(4vh,calc(var(--wingspan)*.51)) }
+}
+@media (min-width:761px) and (min-aspect-ratio:4/3) and (max-height:850px) {
+  .panel.about .wrap { padding-bottom:1vh }
+}
+@media (min-width:761px) and (max-width:1040px) {
+  .hero-copy { padding-top:calc(var(--wingspan)*.9) }
+}
+@media (max-width:760px) {
+  .panel.education .wrap { padding-top:max(3.55vh,calc(var(--wingspan)*.61)) }
 }
 </style>
 </head>
@@ -1089,9 +1106,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   <div class="butterfly butterfly-open">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <g class="wing-left">
-<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q42 105 33 124Q48 119 54 111Q66 120 74 105C81 92 77 74 78 64Z"/>
-<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 37 119M77 70Q62 102 54 111M77 75Q74 97 70 111"/>
-<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q43 102 39 113Q51 109 54 106Q65 117 74 104Q67 120 54 111Q48 119 33 124Q42 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q40 105 30 117Q44 115 54 109Q66 120 74 105C81 92 77 74 78 64Z"/>
+<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 34 114M77 70Q62 102 54 109M77 75Q74 97 70 111"/>
+<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q42 102 37 110Q50 108 54 104Q65 117 74 104Q67 120 54 109Q44 115 30 117Q40 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
 <path fill="#f9dbe1" stroke-linejoin="miter" d="M78 62C65 32 40 14 5 5C16 26 5 36 13 48Q13 59 20 65C29 75 55 65 78 62Z"/>
 <path fill="#051f45" stroke="none" d="M78 62C55 32 39 24 23 20L25 25L14 19L16 32L11 29Q11 17 5 5C40 14 65 32 78 62Z"/>
 <path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
@@ -1099,17 +1116,18 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 </g>
 <g class="wing-right">
 <g transform="translate(160 0) scale(-1 1)">
-<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q42 105 33 124Q48 119 54 111Q66 120 74 105C81 92 77 74 78 64Z"/>
-<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 37 119M77 70Q62 102 54 111M77 75Q74 97 70 111"/>
-<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q43 102 39 113Q51 109 54 106Q65 117 74 104Q67 120 54 111Q48 119 33 124Q42 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M78 64C55 49 25 48 19 70Q15 81 24 89Q24 96 34 99Q40 105 30 117Q44 115 54 109Q66 120 74 105C81 92 77 74 78 64Z"/>
+<path stroke-width="1.85" d="M77 65Q52 72 24 89M77 65C52 77 45 93 34 99M77 69Q51 91 34 114M77 70Q62 102 54 109M77 75Q74 97 70 111"/>
+<path stroke="none" fill="#051f45" d="M19 72Q23 88 34 95Q42 102 37 110Q50 108 54 104Q65 117 74 104Q67 120 54 109Q44 115 30 117Q40 105 34 99Q24 96 24 89Q15 81 19 72Z"/>
 <path fill="#f9dbe1" stroke-linejoin="miter" d="M78 62C65 32 40 14 5 5C16 26 5 36 13 48Q13 59 20 65C29 75 55 65 78 62Z"/>
 <path fill="#051f45" stroke="none" d="M78 62C55 32 39 24 23 20L25 25L14 19L16 32L11 29Q11 17 5 5C40 14 65 32 78 62Z"/>
 <path stroke-width="1.9" d="M77 61Q41 55 13 48M77 62Q37 62 20 65M76 59Q57 41 37 35Q21 32 13 18M34 53Q38 44 35 35M28 52Q21 43 11 38M58 37Q48 33 37 35M43 35Q35 25 28 20"/>
 <path stroke="#f8d7dc" stroke-width="2.7" d="M14 12l1 .5M23 16l1 .5M33 20l1 .5"/>
 </g>
 </g>
+<path class="feet" stroke-width="3.5" d="M76 90Q70 102 75 118L72 130H68M84 90Q90 102 85 117L88 128H92"/>
 <path stroke-width="2.4" d="M80 47C80 36 75 28 65 22M80 47Q82 30 95 22"/>
-<path fill="#051f45" stroke="none" d="M62 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M92 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M76 53C64 37 95 37 84 53Q89 61 84 73C85 87 83 105 80 105S75 87 76 73Q71 60 76 53Z"/>
+<path fill="#051f45" stroke="none" d="M62 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M92 21a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1-5.6 0M76 53C64 37 95 37 84 53Q89 61 84 73C85 89 83 111 80 111S75 89 76 73Q71 60 76 53Z"/>
 <path stroke="#f2c4cd" stroke-width="1.7" d="M79 55Q76 60 78 66M78 77h4M78 84h4"/>
 </svg>
   </div>
@@ -1122,16 +1140,17 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 <path stroke="#f2c4cd" d="M104 14l-1 1M96 19l-1 1"/>
 </g>
 <g class="wing-near">
-<path fill="#f8d7dc" stroke-linejoin="miter" d="M42 99C58 72 101 59 120 76Q133 85 131 95Q126 108 140 124Q124 117 114 119Q108 127 98 123Q85 128 72 119Q50 112 42 99Z"/>
-<path stroke-width="1.9" d="M46 100Q89 83 119 76M46 100Q89 89 131 95M46 100Q92 91 130 106M46 100Q85 101 114 119M46 100Q76 108 98 123"/>
-<path fill="#051f45" stroke="none" d="M48 104Q87 123 111 115Q122 113 131 117Q125 103 131 94Q126 108 140 124Q124 117 114 119Q108 127 98 123Q71 129 48 104ZM103 84a3.1 3.1 0 1 1 6.2 0a3.1 3.1 0 1 1-6.2 0M111 91a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1-6.6 0M112 100a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0"/>
+<path fill="#f8d7dc" stroke-linejoin="miter" d="M42 99C58 72 101 59 120 76Q133 85 131 95Q126 108 140 124Q124 117 114 119Q108 125 98 121Q85 124 72 116Q50 111 42 99Z"/>
+<path stroke-width="1.9" d="M46 100Q89 83 119 76M46 100Q89 89 131 95M46 100Q92 91 130 106M46 100Q85 101 114 119M46 100Q76 108 98 121"/>
+<path fill="#051f45" stroke="none" d="M48 104Q87 119 111 115Q122 113 131 117Q125 103 131 94Q126 108 140 124Q124 117 114 119Q108 125 98 121Q71 124 48 104ZM103 84a3.1 3.1 0 1 1 6.2 0a3.1 3.1 0 1 1-6.2 0M111 91a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1-6.6 0M112 100a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0"/>
 <path fill="#fadce1" stroke-linejoin="miter" d="M41 99C17 65 30 37 18 5C52 17 67 31 84 47C101 64 79 79 41 99Z"/>
 <path fill="#051f45" stroke="none" d="M24 50C24 35 24 21 18 5C52 17 67 31 84 47L89 56Q69 35 43 24L47 33L32 21L30 37L26 30Z"/>
 <path stroke-width="2" d="M41 98Q42 55 30 20M41 98Q54 66 64 47Q73 48 88 57M64 47Q61 35 48 23M37 54Q46 39 51 28M40 77Q35 55 24 43M51 75Q74 72 87 66"/>
 <path stroke="#f8d7dc" d="M27 13l1 .6M37 18l1 .5M50 24l1 1M65 34l1 1"/>
 </g>
-<path stroke-width="2.4" d="M36 97Q19 81 6 84M36 96Q27 77 15 73M48 105Q41 107 41 113M52 108Q48 114 52 118"/>
-<path fill="#051f45" stroke="none" d="M3 84a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M12 73a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M38 92Q46 93 49 99Q55 98 60 107Q83 129 73 127Q62 122 53 114Q42 110 40 104Q28 103 33 95Z"/>
+<path class="feet" stroke-width="4" d="M45 103Q33 106 36 114L33 122L29 121M53 109Q46 114 51 119L53 126L57 127"/>
+<path stroke-width="2.4" d="M36 97Q19 81 6 84M36 96Q27 77 15 73"/>
+<path fill="#051f45" stroke="none" d="M3 84a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M12 73a2.6 2.6 0 1 1 5.2 0a2.6 2.6 0 1 1-5.2 0M38 92Q46 93 49 99Q55 98 60 107Q82 125 73 122Q62 119 53 114Q42 110 40 104Q28 103 33 95Z"/>
 </svg>
   </div>
 </div>
@@ -1425,41 +1444,48 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   cleanLink.addEventListener('pointerdown', setCleanSection);
   cleanLink.addEventListener('click', setCleanSection);
 
-  // Perches use layout coordinates, independent of the text reveal transforms.
+  // Follow the rendered type, including kerning and responsive line breaks.
   const butterflies = [...document.querySelectorAll('.butterfly')];
   const wings = butterflies.map(node => node.querySelectorAll('svg > g'));
   const clamp01 = n => Math.max(0, Math.min(1, n));
+  const lettering = document.createElement('canvas').getContext('2d');
+  const letterRange = document.createRange();
   let perches, size, viewport;
   function measurePerches() {
-    const mobile = innerWidth <= 760;
-    const titles = ['#hero-title', mobile ? '#about-title' : '.requests h2',
-                    '.letter .closing', '#education-title', '#contact-title'];
-    const boxes = titles.map((selector, i) => {
-      const title = document.querySelector(selector);
-      let left = 0, top = 0;
-      for (let el = title; el && el !== sheets[i]; el = el.offsetParent) {
-        left += el.offsetLeft;
-        top += el.offsetTop;
-      }
-      return {left, top, right:left + title.offsetWidth, bottom:top + title.offsetHeight,
-              mid:top + title.offsetHeight / 2};
-    });
-    const [hero, about, meeting, education, contact] = boxes;
-    const w = document.documentElement.clientWidth;
-    const s = size = butterflies[0].offsetWidth;
-    const space = hero.top - document.querySelector('.mast').offsetHeight;
-    const under = meeting.left < 2.9 * s;
-    const right = w - hero.left;
-    // Each row gives the larger butterfly's centre, then the smaller one's
-    // offset in wingspans and the size available next to this heading.
-    perches = [
-      [hero.left + s*.82, hero.top - space*.43, 1.08, -.13, Math.min(1, space / s * .86)],
-      [right - (mobile ? 1.55 : 1.11)*s, about.mid + .13*s, 1.03, -.4, .94],
-      under ? [meeting.left + 1.2*s, meeting.bottom + .74*s, -1.04, .18, .94]
-            : [meeting.left - 1.18*s, meeting.mid - .26*s, -1.12, .68, 1],
-      [mobile ? right - 1.30*s : w*.68, education.mid + .14*s, 1.01, -.5, .96],
-      [contact.left - .88*s, contact.mid - .1*s, -.95, .65, .96]
+    // Match the first character of each fragment. Fractions pick a flat
+    // stroke rather than the gap between the two stems of letters like н.
+    const titles = [
+      ['#hero-title', ['В', .36], ['ло', .61]],
+      innerWidth <= 760
+        ? ['#about-title', ['мне', .90], ['е']]
+        : ['.requests h2', ['омочь'], ['очь']],
+      ['.letter .closing', ['Д', .53], ['точно']],
+      ['#education-title', ['ние', .90], ['е']],
+      ['#contact-title', ['С'], ['в', .4]]
     ];
+    size = parseFloat(getComputedStyle(butterflies[0]).width);
+    perches = titles.map(([selector, ...letters], i) => {
+      const title = document.querySelector(selector);
+      const text = title.firstChild;
+      const style = getComputedStyle(title);
+      lettering.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      // Subtract the current reveal translation, so the destination stays
+      // still even when we remeasure partway through a heading animation.
+      const shift = style.transform === 'none' ? {e:0, f:0} : new DOMMatrix(style.transform);
+      const sheetTop = sheets[i].getBoundingClientRect().top;
+      return letters.map(([part, fraction = .5]) => {
+        const index = Math.max(0, text.data.indexOf(part));
+        letterRange.setStart(text, index);
+        letterRange.setEnd(text, index + 1);
+        const box = letterRange.getBoundingClientRect();
+        const ink = lettering.measureText(text.data[index]);
+        const left = box.left - shift.e - ink.actualBoundingBoxLeft;
+        const width = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+        const baseline = box.top - shift.f - sheetTop
+          + (ink.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .97);
+        return {x:left + width*fraction, y:baseline - ink.actualBoundingBoxAscent + .5};
+      });
+    });
   }
   let flight = null, goal = 0, frame = 0, lastTime = 0;
   let offsets = [], bearing = 1;
@@ -1486,27 +1512,37 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     lastTime = flight === goal ? 0 : now;
     const pos = reduce.matches ? Math.round(goal) : flight;
     const i = Math.min(perches.length - 2, Math.floor(pos));
-    const a = perches[i], b = perches[i+1];
-    const direction = Math.sign(b[0] - a[0]);
+    const direction = i % 2 ? -1 : 1;
     const height = viewport;
     for (const [j, node] of butterflies.entries()) {
-      // The slight phase difference also reverses when scrolling back.
+      // Both ends of the path are foot contacts. Approach from above on the
+      // final wingbeat, including when a swipe reverses direction.
       const u = clamp01((pos - i - .09*j) / .91);
       const t = u*u*(3 - 2*u);
       const lift = t === 1 ? 0 : Math.sin(Math.PI * t);
       const ripple = Math.sin(2*Math.PI*t);
-      const ax = a[0] + j*a[2]*size, bx = b[0] + j*b[2]*size;
-      const ay = a[1] + j*a[3]*size - offsets[i];
-      const by = b[1] + j*b[3]*size - offsets[i+1];
-      const arc = [ .42, -.055, .08, .18 ][i] + .105*j;
-      const x = ax + (bx-ax)*t + direction * size * lift * ripple * .57;
-      // Enter at the edge if the previous heading has already scrolled away.
+      const start = perches[i][j], end = perches[i+1][j];
+      const ay = start.y - offsets[i], by = end.y - offsets[i+1];
       const sy = reduce.matches ? ay : Math.max(-size, Math.min(height+size, ay));
       const ey = reduce.matches ? by : Math.max(-size, Math.min(height+size, by));
-      const y = sy + (ey-sy)*t + height*lift*(arc + .048*ripple);
-      const scale = (a[4] + (b[4]-a[4])*t + lift*.42) * (j ? .74 : 1);
-      const turn = direction*(1-2*t);
-      const tilt = j ? 6*turn - lift*14 : turn*24 + lift*(bearing*direction*55 + ripple*18);
+      // If the titles are nearly aligned, arc out towards the far margin.
+      const room = direction > 0 ? innerWidth - Math.max(start.x, end.x) : Math.min(start.x, end.x);
+      const reach = Math.max(0, Math.min(innerWidth*.54 - Math.abs(end.x-start.x), room - size*1.25));
+      const x = start.x + (end.x-start.x)*t + direction * lift *
+        (size*.5*ripple + reach*(.36 + .58*ripple));
+      const arc = [.43, -.025, .09, .18][i] + .105*j;
+      // Keep the last part of the flight above the letter even when
+      // the preceding title is much lower on the screen.
+      const v = clamp01((t - .08) / .84);
+      const glide = v*v*(3 - 2*v);
+      const wave = Math.sin(Math.PI * glide);
+      const near = t < .5 ? sy : ey;
+      const clearance = Math.max(0, near - size*(j ? .65 : .85) - 3);
+      const settle = Math.sin(Math.PI * clamp01(Math.min(t, 1-t) / .18));
+      const y = sy + (ey-sy)*glide + (height*(arc + .048*ripple) + size*.45)*wave
+        - Math.min(size*.43, clearance)*settle;
+      const scale = (1 + lift*.37) * (j ? .74 : 1);
+      const tilt = j ? -12 - lift*8 : 5 + lift*(bearing*direction*55 + ripple*18);
       const stroke = lift**.65;
       const flap = stroke * (.5 + .5*Math.sin(now*(j ? .028 : .024) + j*2));
       node.style.setProperty('--rest', 1 - stroke);
@@ -1520,7 +1556,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         first.style.transform = 'perspective(380px) rotateY(' + angle + 'deg)';
         second.style.transform = 'perspective(380px) rotateY(' + -angle + 'deg)';
       }
-      node.style.transform = 'translate3d(' + x + 'px,' + (y+barHeight) + 'px,0) translate(-50%,-50%) rotate(' + tilt + 'deg) scale(' + scale + ')';
+      node.style.transform = 'translate3d(' + x + 'px,' + (y+barHeight) + 'px,0) translate(calc(-1 * var(--foot-x)),calc(-1 * var(--foot-y))) rotate(' + tilt + 'deg) scale(' + scale + ')';
     }
     if (flight !== goal) frame = requestAnimationFrame(fly);
   }
