@@ -1523,7 +1523,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const t = clamp01(n);
     return t*t*(3-2*t);
   };
-  let width, goal, destination, route, anchor, furthest = 0;
+  let width, goal, destination, route, anchor;
+  // Idle preparation and mid-flight corrections must not consume a new bend.
+  const bends = panels.map(() => Math.random()*tau);
   let resting, correction;
   const nativeFlight = 'KeyframeEffect' in window && 'Animation' in window;
   const prepared = new Map();
@@ -1620,15 +1622,19 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const side = i % 2 ? -1 : 1;
     const narrowTurn = i === 1 && width <= 760;
     const stagger = narrowTurn ? .035 : i < 2 ? .085 : .048;
-    const separation = narrowTurn ? 1.85 : .98;
+    const separation = narrowTurn ? 1.85 : 1.12;
     const travel = direct ? 39 : Math.max(10, Math.round(distance*51));
     const frames = [from];
     const ends = targets.map((target,j) => {
-      const start = index === i ? target : perch(i,j,groups[i].excess);
-      const end = index === i+1 ? target : perch(i+1,j,0);
+      const start = index === i ? target : from.pair[j];
+      const end = index === i+1 ? target : from.pair[j];
       const room = side > 0 ? width-Math.max(start.x,end.x) : Math.min(start.x,end.x);
       const reach = Math.max(0,Math.min(width*.54-Math.abs(end.x-start.x),room-size*1.25));
-      return {start,end,reach};
+      // Give the pair related but distinct arcs. The midpoint moves by
+      // at most a fraction of a wingspan, even on a very wide display.
+      const phase = bends[index] + .36*j;
+      const radius = Math.min(width*.034, viewport*.052, size*.65);
+      return {start,end,reach,dx:radius*Math.cos(phase),dy:radius*Math.sin(phase)};
     });
     for (let n = 1; n <= travel+14; n++) {
       const t = Math.min(1,n/travel);
@@ -1640,10 +1646,13 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         const phase = direct ? t : clamp01((progress-i-delay)/(1-stagger));
         const u = phase + .012*Math.sin(tau*phase);
         const wave = Math.sin(Math.PI*u)**2;
-        const {start,end,reach} = ends[j];
+        const {start,end,reach,dx,dy} = ends[j];
+        // Fade the deviation and its slope to zero at both letters.
+        const bend = wave*wave;
+        const curl = .42*Math.sin(tau*u);
         const a = direct ? from.pair[j] : start;
         const b = direct ? targets[j] : end;
-        const x = a.x + (b.x-a.x)*smooth(u) + (direct ? 0 : wave * (
+        const x = a.x + (b.x-a.x)*smooth(u) + bend*(dx-curl*dy) + (direct ? 0 : wave * (
           side*(reach*.77 + size*.26*Math.sin(tau*u)) + size*(j-.5)*separation
         ));
 
@@ -1658,7 +1667,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         const arc = direct ? size*.58 : viewport*(arcHeights[i]+.061*j)+size*.25;
         const drift = Math.sin(tau*(1.65*u+.29*j+.13*i));
         const y = a.y + (b.y-a.y)*smooth(v) + arc*Math.sin(Math.PI*v)**2
-          + size*.34*wave*drift - Math.min(size*.42,clearance)*settle;
+          + size*.34*wave*drift + bend*(dy+curl*dx) - Math.min(size*.42,clearance)*settle;
         approach(p,'x',x,19);
         approach(p,'y',y,19);
 
@@ -1697,7 +1706,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return frames;
   }
 
-  function createFlight(frames, direct = false) {
+  function createFlight(frames) {
     const last = frames.length-1;
     const landing = frames[last].pair[0];
     landing.angle = nearestAngle(landing.angle,frames[last-1].pair[0].angle);
@@ -1727,7 +1736,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         offset, transform:wingTransform(j,k,p), easing:'ease-in-out'
       }))));
     }
-    return {frames,animations,direct};
+    return {frames,animations};
   }
 
   // Parse both likely paths while the page is idle. Never wait for idle work
@@ -1748,8 +1757,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
   }
 
-  // If the heading scrolls inside a tall section during flight, bend just the
-  // remaining path toward the new letter position without another takeoff.
+  // A free scroll may stop with only part of the destination on screen.
+  // Spread the correction across the remaining arc, preserving its variation.
   function adjustLanding() {
     if (!route) return;
     const {frames} = route;
@@ -1762,8 +1771,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const tail = [from];
     for (let n = 1; n < count; n++) {
       const f = sample(frames,pos+n);
-      const t = Math.min(1,n/Math.min(count,21));
-      const weight = t*t*(3-2*t);
+      const weight = smooth(n/Math.max(11,count-6));
       const pair = f.pair.map((p,j) => ({...p,
         x:p.x+(targets[j].x-end.pair[j].x)*weight,
         y:p.y+(targets[j].y-end.pair[j].y)*weight
@@ -1771,11 +1779,16 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       tail.push({pair,time:from.time+n*sampleMs,progress:f.progress});
     }
     tail.push({pair:targets,time:from.time+count*sampleMs,progress:destination});
-    play(destination,createFlight(tail,route.direct));
+    play(destination,createFlight(tail));
+  }
+
+  // Fractional sheet bounds and rounded scroll offsets can differ slightly.
+  function samePoint(a,b) {
+    return Math.abs(a.x-b.x) < .25 && Math.abs(a.y-b.y) < .25;
   }
 
   function samePosition(a,b) {
-    return a.every((p,j) => p.x === b[j].x && p.y === b[j].y);
+    return a.every((p,j) => samePoint(p,b[j]));
   }
 
   function play(index,flight) {
@@ -1799,7 +1812,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     };
   }
 
-  function depart(index, offset = offsets[index]) {
+  function depart(index, offset) {
     const cached = prepared.get(index);
     const targets = perches[index].map((_,j) => perch(index,j,offset));
     if (cached && samePosition(cached.frames[0].pair,resting) &&
@@ -1807,51 +1820,51 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       play(index,cached);
     } else {
       const from = currentFrame();
-      const distance = Math.abs(index-from.progress);
-      // After skipping a section the pair is between arcs. Keep steering
-      // from the current pose until landing, even if the user reverses.
-      const direct = route?.direct || distance > 1.001 || distance < .02;
-      play(index,createFlight(buildRoute(from,index,targets,direct),direct));
+      // A reversal can start anywhere along the old arc. Steer straight
+      // from the current pose and velocity rather than restarting at a letter.
+      const direct = !!route || Math.abs(index-from.progress) !== 1;
+      play(index,createFlight(buildRoute(from,index,targets,direct)));
     }
+    // A turn of 100–140° keeps consecutive visits visibly different.
+    bends[index] = (bends[index] + tau*(.28 + .11*Math.random())) % tau;
+  }
+
+  function visibleHeading() {
+    if (Number.isInteger(goal)) return goal;
+    const prev = Math.floor(goal), next = prev+1;
+    const stacked = desktop.matches && !reduce.matches;
+    // Wait until the new letters enter the viewport. When both headings
+    // are visible, switch before the previous one scrolls out or is covered.
+    const arrival = Math.max(perches[next][0].y,perches[next][1].y)/viewport;
+    const outgoing = (perches[prev][0].y-groups[prev].excess)/viewport;
+    const departure = stacked ? 1-outgoing : outgoing;
+    const threshold = Math.min(.96,Math.max(arrival+.055, Math.min(.46,departure-.045)));
+    const margin = destination === next ? .045 : 0;
+    return goal-prev >= threshold-margin ? next : prev;
   }
 
   function updateFlight() {
-    const nearest = Math.round(goal);
-    if (destination == null || reduce.matches || !nativeFlight) {
-      furthest = goal;
-      land(nearest);
-      return;
-    }
     if (anchor != null) {
       if (goal !== anchor) return;
       anchor = null;
     }
-    // Ignore trackpad noise. Once the gesture commits, do not restart
-    // an animation on every scroll event or during magnetic settling.
-    let next = destination;
-    const threshold = .12;
-    if (Number.isInteger(goal)) next = furthest = goal;
-    else if (goal > destination) {
-      furthest = Math.min(furthest,goal);
-      if (goal-furthest > threshold) next = Math.ceil(goal-threshold);
-    } else {
-      furthest = Math.max(furthest,goal);
-      if (furthest-goal > threshold) next = Math.floor(goal+threshold);
-    }
+    const next = visibleHeading();
     if (next !== destination) {
-      furthest = goal;
-      depart(next);
-    } else if (route) {
-      const end = route.frames[route.frames.length-1];
-      const p = perch(next,0);
-      clearTimeout(correction);
-      if (end.pair[0].y !== p.y || end.pair[0].x !== p.x) {
-        correction = setTimeout(adjustLanding,70);
+      if (destination == null || reduce.matches || !nativeFlight) {
+        land(next);
+        return;
       }
-    } else {
-      // The heading itself can scroll within a section longer than one screen.
-      const p = perch(next,0);
-      if (resting[0].y !== p.y || resting[0].x !== p.x) land(next);
+      // Aim for the normal resting point during a fast scroll. If the
+      // reader stops sooner, the landing follows the actual sheet position.
+      depart(next,Math.max(0,Math.min(groups[next].excess,offsets[next])));
+    }
+    const last = route ? route.frames[route.frames.length-1].pair : resting;
+    const moved = last.some((p,j) => !samePoint(p,perch(next,j)));
+    if (route) {
+      clearTimeout(correction);
+      if (moved) correction = setTimeout(adjustLanding,75);
+    } else if (moved) {
+      land(next);
     }
   }
 
@@ -1887,8 +1900,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const top = group.top - y;
       const coverage = clamp01((bottom - top) / viewport);
       if (i) goal += coverage;
-      // Once a long section reaches its last screen it stays pinned on desktop.
-      offsets[i] = reduce.matches ? barHeight-top : Math.min(group.excess, Math.max(0,barHeight-top));
+      // Track the actual letter position, even between two full screens.
+      const sheetTop = stacked ? Math.max(top, barHeight - group.excess) : top;
+      offsets[i] = barHeight-sheetTop;
       if (reduce.matches) continue;
       if (stacked && i && coverageBySheet[i] !== coverage) {
         coverageBySheet[i] = coverage;
@@ -1901,7 +1915,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         continue;
       }
       group.visible = true;
-      const sheetTop = stacked ? Math.max(top, barHeight - group.excess) : top;
       for (const line of group.lines) {
         if (!line.item.classList.contains('waiting')) continue;
         const lineTop = sheetTop + line.top;
@@ -1910,17 +1923,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       }
     }
     if (Math.abs(goal - Math.round(goal)) < .002) goal = Math.round(goal);
-  }
-  // Leave native scrolling alone until the wheel, trackpad or swipe has settled.
-  let gestureStart = null;
-  let wheelDirection = 0;
-  let lastScrollY = scrollY;
-  let settleTimer;
-  let touching = false;
-  function cancelSettle() {
-    clearTimeout(settleTimer);
-    gestureStart = null;
-    wheelDirection = 0;
   }
   // Load the full scan only when requested. Without dialog support the
   // certificate link still points to the original single-page PDF.
@@ -1970,8 +1972,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
     trigger.addEventListener('click', event => {
       event.preventDefault();
-      cancelSettle();
-      touching = false;
+      anchor = null;
       root.classList.add('viewing-certificate');
       viewer.showModal();
       error.hidden = true;
@@ -2065,75 +2066,17 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     });
   }
 
-  function settle() {
-    // Passive wheel events can arrive after the compositor has moved the page.
-    const origin = gestureStart;
-    const direction = wheelDirection || Math.sign(scrollY - origin);
-    cancelSettle();
-    if (!direction || reduce.matches) return;
-    const height = innerHeight - barHeight;
-    const mobile = !desktop.matches;
-    const threshold = mobile ? Math.min(84, height * .115) : Math.min(36, height * .08);
-    for (let i = 1; i < groups.length; i++) {
-      const gap = groups[i].top - scrollY - barHeight;
-      if (gap <= 1 || gap >= height - 1) continue;
-      // This interval is exactly one screen long. The rest of a tall section
-      // remains freely scrollable, including the full list of requests.
-      const covered = height - gap;
-      const progress = direction > 0 ? covered : gap;
-      const start = scrollY - direction * progress;
-      const justCrossed = mobile && direction * (start - origin) > height * .22;
-      const advance = progress >= (justCrossed ? height * .4 : threshold);
-      const target = advance ? start + direction * height : start;
-      window.scrollTo({top:target, behavior:'smooth'});
-      return;
-    }
-  }
-  function scheduleSettle() {
-    clearTimeout(settleTimer);
-    if (!viewer.open && gestureStart !== null && !touching) settleTimer = setTimeout(settle, desktop.matches ? 115 : 75);
-  }
-  function beginGesture(origin = scrollY) {
+  // Input only cancels the special flight to an explicit in-page link.
+  // Wheel, touch and keyboard scrolling stay entirely native.
+  function releaseAnchor() {
+    if (anchor == null) return;
     anchor = null;
-    if (reduce.matches) return;
-    gestureStart ??= origin;
-    scheduleSettle();
-  }
-  function onScroll() {
-    lastScrollY = scrollY;
-    if (gestureStart !== null) scheduleSettle();
     scheduleFrame();
   }
-  window.addEventListener('wheel', event => {
-    if (viewer.open) return;
-    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    wheelDirection = Math.sign(event.deltaY);
-    // On WebKit the first passive wheel callback can see the new position
-    // before the scroll event. Keep the starting point inside a long section.
-    const alreadyMoved = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
-      Math.abs(scrollY - lastScrollY - event.deltaY) <= 2;
-    beginGesture(alreadyMoved ? lastScrollY : scrollY);
-  }, {passive:true});
-  window.addEventListener('touchstart', event => {
-    if (viewer.open) return;
-    cancelSettle();
-    touching = true;
-    if (event.touches.length === 1) beginGesture();
-  }, {passive:true});
-  window.addEventListener('touchend', () => {
-    touching = false;
-    scheduleSettle();
-  }, {passive:true});
-  window.addEventListener('touchcancel', () => {
-    touching = false;
-    cancelSettle();
-  }, {passive:true});
-  window.addEventListener('keydown', event => {
-    if (viewer.open) return;
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (['ArrowUp','ArrowDown','PageUp','PageDown',' '].includes(event.key)) beginGesture();
-    else cancelSettle();
-  });
+  for (const event of ['wheel','touchstart','pointerdown','keydown']) {
+    window.addEventListener(event,releaseAnchor,{passive:true});
+  }
+
   // Cache the normal-flow bounds, not the sticky position on screen.
   // Read all geometry before changing any styles.
   function measure() {
@@ -2166,10 +2109,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       style.setProperty('--excess', group.excess + 'px');
       if (group.space != null) style.setProperty('--paper-space', group.space + 'px');
     }
-    onScroll();
+    scheduleFrame();
   }
   function applyMotion() {
-    cancelSettle();
     cancelFlight();
     destination = anchor = null;
     root.classList.toggle('motion', !reduce.matches);
@@ -2196,7 +2138,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const target = document.getElementById(link.hash.slice(1));
       if (!target) return;
       event.preventDefault();
-      cancelSettle();
       target.tabIndex = -1;
       target.focus({preventScroll:true});
       const index = panels.indexOf(target);
@@ -2208,7 +2149,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       try { history.replaceState(null, '', link.hash); } catch { /* Local file preview. */ }
     });
   }
-  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('scroll', scheduleFrame, {passive:true});
   window.addEventListener('resize', measure);
   if ('ResizeObserver' in window) {
     const sizes = new ResizeObserver(measure);
