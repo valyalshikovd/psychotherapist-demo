@@ -532,6 +532,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media (prefers-reduced-motion:no-preference) {
   .butterfly .wing { will-change:transform }
   .butterfly .legs { will-change:opacity,transform }
+  .in-flight .legs { opacity:0 }
   .butterfly-open .legs { transform-origin:50% 67% }
   .butterfly-profile .legs { transform-origin:29% 78% }
   /* During a turn, the near and far wings pass on either side of the body. */
@@ -1490,7 +1491,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       ['#contact-title', ['С'], ['в', .4]]
     ];
     size = parseFloat(getComputedStyle(butterflies[0]).width);
-    perches = titles.map(([selector, ...letters], i) => {
+    function locate([selector,...letters],i) {
       const title = document.querySelector(selector);
       const text = title.firstChild;
       const style = getComputedStyle(title);
@@ -1511,7 +1512,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
           + (ink.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .97);
         return {x:left + width*fraction, y:baseline - ink.actualBoundingBoxAscent + .5};
       });
-    });
+    }
+    perches = titles.map(locate);
+    if (!desktop.matches) {
+      const extra = innerWidth <= 760 ? locate(['.requests h2',['чем'],['я могу']],1) : null;
+      measureStops(extra);
+    }
   }
   // A flight is a short, finite set of transform keyframes. Scroll chooses
   // the destination. The browser can play the whole arc without a JS timer.
@@ -1545,7 +1551,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
   function transform(p, j) {
     const depth = 1 + .23*p.lift*p.lift;
-    const scale = j ? depth*.74 : Math.min(depth,Math.max(.90,p.y/size) + 1-p.lift);
+    const scale = (p.scale ?? 1)*(j ? depth*.74 : Math.min(depth,Math.max(.90,p.y/size) + 1-p.lift));
     // Transfer the pivot from the feet to the thorax before banking.
     const hinge = size*scale*p.lift*(j ? .156 : .419);
     const angle = p.angle*Math.PI/180;
@@ -1589,22 +1595,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
   }
 
-  // A touch reversal keeps the original clock running. Only the body
-  // paths have a new starting point within that timeline.
-  function elapsed() {
-    return Math.max(0,(route.animations[0].currentTime || 0) - route.delay);
-  }
-
-  // Keep the current velocity and wing phase at a change of course.
+  // Read the last displayed pose from the running animation's clock. This
+  // also preserves velocity and wing phase when the visitor turns around.
   function currentFrame() {
     if (!route) return {progress:destination, pair:resting, time:0};
-    const ms = elapsed();
-    const frame = sample(route.frames, ms/route.duration*(route.frames.length-1));
+    const ms = route.animations[0].currentTime || 0;
+    const frame = sample(route.frames, ms/sampleMs);
     const delta = shiftAt(ms);
-    // A flick can move a heading thousands of pixels per second.
-    // Limit the scroll velocity carried over to the new arc.
-    const velocity = ms > 12 ? (delta-shiftAt(ms-12))/.012 : 0;
-    const speed = desktop.matches ? velocity : Math.max(-viewport,Math.min(viewport,velocity));
+    const speed = ms > 12 ? (delta-shiftAt(ms-12))/.012 : 0;
     const pair = frame.pair.map(p => ({...p, y:p.y+delta, ySpeed:(p.ySpeed || 0)+speed}));
     return {...frame,pair};
   }
@@ -1623,10 +1621,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return {pair, progress:mix(a.progress,b.progress), time:mix(a.time,b.time)};
   }
 
-  // Integrate a damped response at a fixed interval while building the
-  // route. Actual playback interpolates at the display's own refresh rate.
-  function approach(p, key, target, rate) {
-    const dt = sampleMs / 1000;
+  // The same damped response is sampled ahead on desktop and
+  // integrated using elapsed frame time on touch screens.
+  function approach(p, key, target, rate, dt = sampleMs/1000) {
     const delta = p[key] - target;
     const speed = key + 'Speed';
     const v = p[speed] || 0;
@@ -1636,16 +1633,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     p[speed] = (v - rate*slope*dt)*decay;
   }
 
-  function buildRoute(from, index, targets, direct = false, turn = null) {
+  function buildRoute(from, index, targets, direct = false) {
     const distance = Math.abs(index - from.progress);
     const direction = Math.sign(index - from.progress);
     const i = Math.min(perches.length-2, Math.floor(Math.min(index,from.progress)+1e-6));
     const side = i % 2 ? -1 : 1;
-    const narrowTurn = i === 1 && width <= 760;
-    // On a small screen both take off before the title can scroll away.
-    const stagger = !desktop.matches ? .018 : i < 2 ? .085 : .048;
-    const separation = narrowTurn ? 1.85 : 1.12;
-    const travel = turn ? turn.steps-14 : direct ? 39 : Math.max(10, Math.round(distance*51));
+    const stagger = i < 2 ? .085 : .048;
+    const separation = 1.12;
+    const travel = direct ? 39 : Math.max(10, Math.round(distance*51));
     const frames = [from];
     const ends = targets.map((target,j) => {
       const start = index === i ? target : from.pair[j];
@@ -1674,49 +1669,35 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         const curl = .42*Math.sin(tau*u);
         const a = direct ? from.pair[j] : start;
         const b = direct ? targets[j] : end;
-        // Already airborne: turn along the new tangent without going
-        // through the stationary takeoff at the start of a normal arc.
-        const across = smooth(u) + (turn ? u*(1-u)**2 : 0);
-        const x = a.x + (b.x-a.x)*across + bend*(dx-curl*dy) + (direct ? 0 : wave * (
+        const x = a.x + (b.x-a.x)*smooth(u) + bend*(dx-curl*dy) + (direct ? 0 : wave * (
           side*(reach*.77 + size*.26*Math.sin(tau*u)) + size*(j-.5)*separation
         ));
 
         // Leave the letter vertically, sweep across, then brake just above
         // the next stroke. Each insect takes a slightly different line.
-        const leave = turn || a.y < 0 ? 0 : .12;
+        const leave = a.y < 0 ? 0 : .12;
         const approachTime = b.y < 0 ? 0 : .12;
         const v = clamp01((u-leave)/(1-leave-approachTime));
         const clearance = Math.max(0,(u < .5 ? a.y : b.y) - size*(j ? .79 : 1.12)-3);
         const edge = Math.min(u,1-u);
-        const settle = turn && u < .5 ? 0 : smooth(edge/.13)*(1-smooth((edge-.13)/.17));
+        const settle = smooth(edge/.13)*(1-smooth((edge-.13)/.17));
         const arc = direct ? size*.58 : viewport*(arcHeights[i]+.061*j)+size*.25;
         const drift = Math.sin(tau*(1.65*u+.29*j+.13*i));
-        const along = smooth(v) + (turn ? .45*v*(1-v)**2 : 0);
-        const y = a.y + (b.y-a.y)*along + arc*Math.sin(Math.PI*v)**2
+        const y = a.y + (b.y-a.y)*smooth(v) + arc*Math.sin(Math.PI*v)**2
           + size*.34*wave*drift + bend*(dy+curl*dx) - Math.min(size*.42,clearance)*settle;
         approach(p,'x',x,19);
-        approach(p,'y',y,turn ? 11+8*smooth(t/.28) : 19);
+        approach(p,'y',y,19);
 
-        if (turn?.coast) {
-          // Keep the six wing and leg effects on their existing timeline.
-          const pose = route.frames[route.frames.length-1-turn.steps+n].pair[j];
-          p.lift = pose.lift;
-          p.liftSpeed = pose.liftSpeed;
-          p.fold = pose.fold;
-          p.beat = pose.beat;
-          p.bob = pose.bob;
-        } else {
-          // Faster strokes on take-off, a brief open-wing glide and a few
-          // braking beats. Carry the phase through a reversal or a new swipe.
-          const elapsed = direction < 0 && !direct ? 1-u : u;
-          const glide = Math.exp(-(((elapsed-.48-.10*j+.035*(i%2))/.105)**2));
-          const rate = (j ? 6.9 : 6.1) + .65*Math.sin(tau*(elapsed+.3*j)) - 2.35*glide;
-          p.beat += rate*sampleMs/1000;
-          const beat = Math.cos(tau*p.beat);
-          approach(p,'lift',smooth((turn ? 1-u : edge)/.13),28);
-          p.fold = p.lift*(.5-.5*beat)*(1-.90*glide);
-          p.bob = size*p.lift*(1-glide)*(j ? .035 : .045)*Math.sin(tau*(p.beat-.11));
-        }
+        // Faster strokes on take-off, a brief open-wing glide and a few
+        // braking beats. Carry the phase through a reversal or a new swipe.
+        const elapsed = direction < 0 && !direct ? 1-u : u;
+        const glide = Math.exp(-(((elapsed-.48-.10*j+.035*(i%2))/.105)**2));
+        const rate = (j ? 6.9 : 6.1) + .65*Math.sin(tau*(elapsed+.3*j)) - 2.35*glide;
+        p.beat += rate*sampleMs/1000;
+        const beat = Math.cos(tau*p.beat);
+        approach(p,'lift',smooth(edge/.13),28);
+        p.fold = p.lift*(.5-.5*beat)*(1-.90*glide);
+        p.bob = size*p.lift*(1-glide)*(j ? .035 : .045)*Math.sin(tau*(p.beat-.11));
 
         // Follow the tangent. Hold the turn through a near-vertical dive
         // so tiny sideways changes cannot flip the body back and forth.
@@ -1742,37 +1723,18 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return frames;
   }
 
-  function createFlight(frames, turn = null) {
+  function createFlight(frames) {
     const last = frames.length-1;
     const landing = frames[last].pair[0];
     landing.angle = nearestAngle(landing.angle,frames[last-1].pair[0].angle);
-    const animations = turn ? route.animations : [];
-    const effects = turn ? route.effects : new Map();
-    const duration = turn ? turn.duration : last*sampleMs;
-    const delay = turn ? turn.delay : 0;
-    const options = {duration,delay,fill:'both'};
+    const animations = [];
+    const options = {duration:(frames.length-1)*sampleMs, fill:'both'};
     const add = (node, keys) => {
-      if (turn) {
-        const effect = effects.get(node);
-        effect.setKeyframes(keys);
-        effect.updateTiming(options);
-      } else {
-        const effect = new KeyframeEffect(node,keys,options);
-        effects.set(node,effect);
-        animations.push(new Animation(effect,document.timeline));
-      }
+      animations.push(new Animation(new KeyframeEffect(node,keys,options), document.timeline));
     };
     for (let j = 0; j < butterflies.length; j++) {
-      // During a quick turn, interpolate between alternate samples on the
-      // compositor. Retain the first, last and all samples used for physics.
-      const motion = [];
-      for (let n=0; n<=last; n++) {
-        if (turn && n>4 && n%2 && n!==last) continue;
-        motion.push({offset:n/last,transform:transform(frames[n].pair[j],j)});
-      }
-      add(butterflies[j],motion);
-      if (turn?.coast) continue;
       const path = frames.map(frame => frame.pair[j]);
+      add(butterflies[j],path.map(p => ({transform:transform(p,j)})));
       // Only store the turning points of each stroke and the leg tuck.
       const feet = [], beats = [];
       path.forEach((p,n) => {
@@ -1793,12 +1755,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
     // A single extra transform carries the pair with the scrolling title.
     // It shares the original clock, independently of the wing and leg beats.
-    const shift = turn ? route.shift : new KeyframeEffect(carrier,[],{
+    const shift = new KeyframeEffect(carrier,[],{
       ...options, easing:'cubic-bezier(.333333,0,.666667,1)'
     });
-    if (turn) shift.updateTiming(options);
-    else animations.push(new Animation(shift,document.timeline));
-    return {frames,animations,effects,shift,duration,delay};
+    animations.push(new Animation(shift,document.timeline));
+    return {frames,animations,shift,duration:options.duration};
   }
 
   // Parse both likely paths while the page is idle. Never wait for idle work
@@ -1830,20 +1791,16 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return startY+(endY-startY)*u + residual*remaining;
   }
 
-  // Retarget one translation on the original clock. Give large touch
-  // movements more time to blend in than small wheel adjustments.
+  // Retarget one translation on the original clock. Blend wheel steps
+  // over the next 100 ms without extending the flight or restarting wings.
   function followHeading() {
     const end = route.frames[route.frames.length-1].pair[0];
-    // While a heading is racing past, aim at the resting position.
-    // Once it slows down, blend in the actual position of the letters.
-    const ms = elapsed();
-    const cruising = swipe && route.duration-ms > 270;
-    const y = anchor == null && !cruising ? perch(destination,0).y-end.y : 0;
+    const y = anchor == null ? perch(destination,0).y-end.y : 0;
     if (Math.abs(route.endY-y) < .25) return;
     const {startY,duration} = route;
+    const ms = route.animations[0].currentTime || 0;
     const at = smooth(ms/duration);
-    const blend = desktop.matches ? 100 : Math.min(420,100+Math.abs((route.endY ?? 0)-y)*.85);
-    const until = smooth((ms+blend)/duration);
+    const until = smooth((ms+100)/duration);
     const keys = [{offset:0,transform:translateY(startY)}];
     let residual = 0;
     if (at > .001 && at < .995 && route.endY != null) {
@@ -1861,8 +1818,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
 
   function play(index,flight,startY) {
-    const steering = route && route.animations === flight.animations;
-    if (!steering) cancelFlight();
+    cancelFlight();
     generation++;
     prepared.clear();
     destination = index;
@@ -1870,12 +1826,10 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     flight.startY = startY;
     followHeading();
     // A shared start time avoids an extra stationary frame at a turn.
-    if (!steering) {
-      const now = document.timeline.currentTime;
-      for (const animation of flight.animations) {
-        if (now == null) animation.play();
-        else animation.startTime = now;
-      }
+    const now = document.timeline.currentTime;
+    for (const animation of flight.animations) {
+      if (now == null) animation.play();
+      else animation.startTime = now;
     }
     route.animations[0].onfinish = () => {
       if (route !== flight) return;
@@ -1887,48 +1841,21 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   function depart(index, offset) {
     const cached = prepared.get(index);
     if (cached) {
-      // On a phone the starting title may already have moved. A shared
-      // translation keeps the prepared route usable without rebuilding it.
+      // A shared translation keeps a prepared arc aligned with the sheet.
       play(index,cached,resting[0].y-cached.frames[0].pair[0].y);
     } else {
       const targets = perches[index].map((_,j) => perch(index,j,offset));
       const from = currentFrame();
       const direct = !!route || Math.abs(index-from.progress) !== 1;
-      let turn = null;
-      if (route && !desktop.matches && route.shift.updateTiming &&
-          route.animations[0].playState === 'running') {
-        const ms = elapsed();
-        const left = route.duration-ms;
-        // Retarget in place. Only extend the strokes when the old flight
-        // was about to land and there is no longer room for a smooth turn.
-        const coast = left >= 900;
-        const duration = coast ? left : 1325;
-        turn = {coast, duration, delay:route.delay+ms, steps:Math.round(duration/sampleMs)};
-      }
-      const frames = buildRoute(from,index,targets,direct,turn);
-      play(index,createFlight(frames,turn),0);
+      play(index,createFlight(buildRoute(from,index,targets,direct)),0);
     }
     // A turn of 100–140° keeps consecutive visits visibly different.
     bends[index] = (bends[index] + tau*(.28 + .11*Math.random())) % tau;
   }
 
   function visibleHeading() {
-    if (Number.isInteger(goal)) {
-      // On a fast pass through a tall section, avoid diving after a
-      // disappearing letter. Recheck the destination when the flick ends.
-      if (swipe > 0 && goal+1 < groups.length && groups[goal].excess > 0 &&
-          offsets[goal] > size*.5) {
-        const left = groups[goal].excess-offsets[goal];
-        const leaving = route && offsets[goal]+swipe*50 > perches[goal][0].y;
-        if (leaving || destination === goal+1 || left < swipe*150) return goal+1;
-      }
-      return goal;
-    }
+    if (Number.isInteger(goal)) return goal;
     const prev = Math.floor(goal), next = prev+1;
-    // Release before a fast upward swipe carries the pair to the bottom,
-    // or a downward one takes the wings above the top edge.
-    if (swipe > 0 && (destination === next || goal-prev > .035)) return next;
-    if (swipe < 0 && goal-prev < .93) return prev;
     const stacked = desktop.matches && !reduce.matches;
     // Wait until the new letters enter the viewport. When both headings
     // are visible, switch before the previous one scrolls out or is covered.
@@ -1940,7 +1867,155 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return goal-prev >= threshold-margin ? next : prev;
   }
 
-  function updateFlight() {
+  // Touch pages scroll in normal flow. Follow one curve between each pair
+  // of headings, using actual scroll distance rather than a flight timer.
+  let stops, touchPair, lastTick, lastMove, lastPosition, segment;
+  let parked, departureY, flutter = false;
+
+  function measureStops(extra) {
+    stops = [];
+    function add(i, letters, inset = 0) {
+      const top = groups[i].top-barHeight;
+      const low = Math.min(letters[0].y,letters[1].y);
+      const high = Math.max(letters[0].y,letters[1].y);
+      const at = top + Math.max(inset,high-viewport+size);
+      stops.push({letters,top,low,high,at});
+    }
+    perches.forEach((letters,i) => {
+      add(i,letters);
+      // The two columns of the introduction stack on phones.
+      if (i === 1 && extra) add(i,extra,extra[0].y-viewport*.21);
+    });
+  }
+
+  function touchTargets(y, moving) {
+    let i = 0;
+    while (i < stops.length-2 && y > stops[i+1].at) i++;
+    const a = stops[i], b = stops[i+1];
+    const t = clamp01((y-a.at)/Math.max(1,b.at-a.at));
+    if (segment !== i || (moving && !flutter)) {
+      segment = i;
+      bends[i] += tau*(.28+.11*Math.random());
+    }
+    const side = i%2 ? -1 : 1;
+    const margin = j => ({
+      x:width-size*(j ? .43 : .38), y:viewport*(.28+.40*t)+size*(j-.5),scale:.54
+    });
+    if (!moving) {
+      // Land only when the entire pair fits above the letters. The nearest
+      // visible heading can belong to the following section.
+      let dock, distance = viewport*.49;
+      for (const stop of stops) {
+        const offset = stop.top-y;
+        if (stop.low+offset < size*.84+1.5 || stop.high+offset > viewport-6) continue;
+        const d = Math.abs(stop.at-y);
+        if (d < distance) { dock = stop; distance = d; }
+      }
+      if (dock) return dock.letters.map(p => ({x:p.x,y:p.y+dock.top-y,scale:1}));
+      // With no visible title, rest in the outer margin clear of the text.
+      return [0,1].map(margin);
+    }
+
+    // Bend around long stretches of text and rejoin the route gradually
+    // after a pause. Even a tiny scroll must not cause a jump across the page.
+    const gapStart = a.top+a.low-size;
+    const gapEnd = b.top+b.high-viewport;
+    const detour = .9*smooth(Math.min(y-gapStart,gapEnd-y)/(viewport*.31));
+    const resume = smooth(Math.abs(y-departureY)/Math.min(160,viewport*.24));
+    return a.letters.map((p,j) => {
+      const q = b.letters[j];
+      const u = smooth(t), bow = 4*u*(1-u);
+      const bend = bends[i]+j*.7;
+      const reach = Math.min(width*.24, size*2.2);
+      const x = p.x+(q.x-p.x)*u + bow*side*(reach+size*(j-.5+.34*Math.cos(bend)));
+      const start = p.y+a.top-a.at, end = q.y+b.top-b.at;
+      const height = start+(end-start)*u + bow*(viewport*.20+size*(j-.5+.42*Math.sin(bend+tau*u)));
+      const edge = margin(j), from = parked[j];
+      const blend = (key,value) => from[key]+(value+(edge[key]-value)*detour-from[key])*resume;
+      return {
+        x:blend('x',Math.max(size*.71,Math.min(width-size*.78,x))),
+        y:blend('y',Math.max(size*.84+1.5,Math.min(viewport-size,height))),
+        scale:blend('scale',1)
+      };
+    });
+  }
+
+  function touchFlight(now, position) {
+    const last = groups[groups.length-1];
+    const y = Math.max(0,Math.min(position,last.top-barHeight+last.excess));
+    if (y !== lastPosition) {
+      lastPosition = y;
+      lastMove = touchPair ? now : -Infinity;
+    }
+    const moving = touchPair && !reduce.matches && now-lastMove < 115;
+    const targets = touchTargets(y,moving);
+    if (!moving) {
+      departureY = y;
+      parked = targets;
+    }
+    const instant = !touchPair || reduce.matches;
+    const dt = instant ? 0 : Math.min(.064,Math.max(.001,(now-lastTick)/1000));
+    lastTick = now;
+    if (instant) touchPair = targets.map((target,j) => ({
+      ...target,angle:j ? -12 : 5,turn:0,lift:0,beat:j*.22,bob:0,fold:0
+    }));
+
+    let flying = !!moving;
+    for (let j=0; j<2; j++) {
+      const p = touchPair[j], target = targets[j];
+      const dist = Math.hypot(target.x-p.x,target.y-p.y);
+      if (dist > .16 || Math.abs(target.scale-p.scale) > .005) flying = true;
+      // A short damped response carries velocity through reversals. The
+      // latest scroll position always supersedes the previous destination.
+      const rate = (moving ? 30 : Math.max(14,24-dist/32))-j*2;
+      approach(p,'x',target.x,rate,dt);
+      approach(p,'y',target.y,rate,dt);
+      approach(p,'scale',target.scale,rate,dt);
+      const speed = Math.hypot(p.xSpeed,p.ySpeed);
+      const lift = smooth(Math.max(speed/250,dist/48));
+      approach(p,'lift',lift,28,dt);
+      if (p.lift > .008 || speed > 2) flying = true;
+      const bearing = Math.atan2(p.xSpeed,110-p.ySpeed)*180/Math.PI;
+      const tilt = Math.min(65,Math.max(-65,bearing));
+      const angle = j ? -12+p.lift*(tilt*.55+8) : 5+p.lift*tilt;
+      if (j) {
+        if (Math.abs(p.xSpeed) > 55) p.right = p.xSpeed > 0;
+        approach(p,'turn',p.right ? 180*p.lift : 0,21,dt);
+      }
+      approach(p,'angle',angle,24,dt);
+      p.beat += dt*((j ? 5.8 : 5.1)+p.lift);
+      p.fold = p.lift*(.5-.5*Math.cos(tau*p.beat));
+      p.bob = size*.04*p.lift*Math.sin(tau*(p.beat-.11));
+    }
+    if (flutter !== flying) {
+      flutter = flying;
+      carrier.classList.toggle('in-flight',flying);
+    }
+    for (let j=0; j<2; j++) {
+      const p = touchPair[j];
+      if (!flying) {
+        Object.assign(p,targets[j],{angle:j ? -12 : 5,lift:0,bob:0,fold:0,turn:0,turnSpeed:0,
+          xSpeed:0,ySpeed:0,liftSpeed:0,angleSpeed:0,scaleSpeed:0});
+      }
+      // Allow for the wing tip at full bank, including the comparison bar.
+      const radius = size*p.scale;
+      const x = Math.max(radius*(.5+.26*p.lift)+3,Math.min(width-radius*(.55+.33*p.lift)-4,p.x));
+      const top = radius*(.84+.58*p.lift)+1.5;
+      const bottom = viewport-radius*(.06+.57*p.lift)-3;
+      const safeY = Math.max(top,Math.min(bottom,p.y));
+      butterflies[j].style.transform = transform({...p,x,y:safeY},j);
+      wings[j].forEach((wing,k) => {
+        wing.style.transform = flying ? wingTransform(j,k,p) : '';
+      });
+    }
+    if (flying) scheduleFrame(false);
+  }
+
+  function updateFlight(now, y) {
+    if (!desktop.matches) {
+      touchFlight(now,y);
+      return;
+    }
     if (anchor != null) {
       if (goal !== anchor) return;
       anchor = null;
@@ -1953,7 +2028,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       }
       // Aim for the normal resting point during a fast scroll. If the
       // reader stops sooner, the landing follows the actual sheet position.
-      depart(next,swipe ? 0 : Math.max(0,Math.min(groups[next].excess,offsets[next])));
+      depart(next,Math.max(0,Math.min(groups[next].excess,offsets[next])));
     }
     if (route) {
       followHeading();
@@ -1973,15 +2048,20 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
   }
 
-  let ticking = false, needsMeasure = false;
-  function scheduleFrame() {
+  let ticking = false, needsMeasure = false, needsSections = false;
+  function scheduleFrame(sections = true) {
+    if (sections) needsSections = true;
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => {
+    requestAnimationFrame(now => {
       ticking = false;
       if (needsMeasure) measure();
-      updateSections();
-      updateFlight();
+      const y = scrollY;
+      if (needsSections) {
+        needsSections = false;
+        updateSections(y);
+      }
+      updateFlight(now,y);
     });
   }
 
@@ -1997,8 +2077,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     item.classList.remove('waiting');
     item.classList.add('appearing');
   }
-  function updateSections() {
-    const y = scrollY;
+  function updateSections(y) {
     const bottom = viewport + barHeight;
     const stacked = desktop.matches && !reduce.matches;
     goal = 0;
@@ -2194,27 +2273,10 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       window.scrollTo({top,behavior:'smooth'});
     },140);
   }
-  // Track quick touch movement without taking over native scrolling.
-  // Recheck the actual heading even if momentum stops between sections.
-  let swipe = 0, swipeTimer, lastScroll = 0;
-  function trackSwipe(distance) {
-    const now = performance.now();
-    const dt = Math.max(8,Math.min(34,now-lastScroll));
-    lastScroll = now;
-    // Ignore small adjustments and slow reading (under 1.25 screens/s).
-    if (Math.abs(distance)*1000 < viewport*dt*1.25) return;
-    swipe = distance/dt;
-    clearTimeout(swipeTimer);
-    swipeTimer = setTimeout(() => {
-      swipe = 0;
-      scheduleFrame();
-    },90);
-  }
   function onScroll() {
     scheduleFrame();
     const y = scrollY;
     if (y === lastY) return;
-    if (!desktop.matches && !reduce.matches && !viewer.open && anchor == null) trackSwipe(y-lastY);
     const down = y > lastY;
     lastY = y;
     cancelSnap();
@@ -2295,8 +2357,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     }
   }
   function applyMotion() {
-    clearTimeout(swipeTimer);
-    swipe = 0;
+    touchPair = null;
+    flutter = false;
+    carrier.classList.remove('in-flight');
+    carrier.style.removeProperty('transform');
+    for (const pair of wings) pair.forEach(wing => wing.style.removeProperty('transform'));
     cancelSnap();
     cancelFlight();
     destination = anchor = null;
@@ -2328,7 +2393,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       target.tabIndex = -1;
       target.focus({preventScroll:true});
       const index = panels.indexOf(target);
-      if (index >= 0 && index !== destination && !reduce.matches && nativeFlight) {
+      if (desktop.matches && index >= 0 && index !== destination && !reduce.matches && nativeFlight) {
         anchor = index;
         depart(index,0);
       }
