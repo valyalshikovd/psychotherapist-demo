@@ -530,11 +530,15 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 /* Independent, small folds at the thorax combine with the flying stroke. */
 @media (prefers-reduced-motion:no-preference) {
   .butterfly .wing { will-change:transform }
-  .butterfly .legs { will-change:opacity }
+  .butterfly .legs { will-change:opacity,transform }
+  .butterfly-open .legs { transform-origin:50% 67% }
+  .butterfly-profile .legs { transform-origin:29% 78% }
+  /* During a turn, the near and far wings pass on either side of the body. */
+  .butterfly-profile { transform-style:preserve-3d }
   .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
   @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
-  .butterfly-open .wing-left  { --fold:24deg }
-  .butterfly-open .wing-right { --fold:-24deg }
+  .butterfly-open .wing-left  { --fold:18deg }
+  .butterfly-open .wing-right { --fold:-18deg }
   .butterfly-profile .wing-far  { --fold:-7deg }
   .butterfly-profile .wing-near { --fold:5deg }
   .butterfly-open .wing { animation:rest-open 4.6s ease-in-out infinite }
@@ -1138,7 +1142,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 <svg class="wing wing-far" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f2c4cd" stroke-linejoin="miter" d="M42 99C44 64 72 22 111 5C106 29 136 48 122 67C145 70 146 99 155 116Q141 110 133 119C114 132 81 125 42 99Z"/>
 <path fill="#051f45" stroke="none" d="M42 99C44 64 72 22 111 5Q108 20 117 33L107 24L105 33L100 23C80 34 54 66 42 99Z"/>
-<path stroke-width="1.9" d="M42 98Q89 78 122 67M101 73Q103 57 123 44M129 69Q139 78 151 113"/>
+<path stroke-width="1.9" d="M42 98Q89 78 122 67M101 73Q103 57 123 44M129 69Q139 78 151 113M44 97Q78 64 109 18M50 86Q64 58 78 54M63 78Q89 68 94 48M80 61L79 39M44 100Q104 85 134 80M45 101Q103 91 142 104M48 101Q104 108 125 120"/>
+<path fill="#051f45" stroke="none" d="M123 68Q137 80 141 99L136 97L143 111Q127 105 119 116Q92 128 49 103Q107 142 136 117Q143 113 155 116Q146 107 143 91Q137 71 123 68Z"/>
+<path stroke-width="4" d="M111 87l1 .5M120 91l1 .5M107 98l1 .5"/>
 <path stroke="#f2c4cd" d="M104 14l-1 1M96 19l-1 1"/>
 </svg>
 <svg class="wing wing-near" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" aria-hidden="true" focusable="false" fill="none" stroke="#051f45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
@@ -1509,7 +1515,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   const legs = butterflies.map(node => node.querySelector('.legs'));
   const arcHeights = [.25, -.025, .055, .125];
   const offsets = [];
-  const sampleMs = 1000/32;
+  const sampleMs = 1000/40;
+  const tau = 2*Math.PI;
+  // Keep angles continuous when a banking butterfly passes through 180°.
+  const nearestAngle = (angle,previous) => angle + 360*Math.round((previous-angle)/360);
+  const smooth = n => {
+    const t = clamp01(n);
+    return t*t*(3-2*t);
+  };
   let width, goal, destination, route, anchor, furthest = 0;
   let resting, correction;
   const nativeFlight = 'KeyframeEffect' in window && 'Animation' in window;
@@ -1518,19 +1531,35 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
   function perch(index, j, offset = offsets[index]) {
     const point = perches[index][j];
-    return {x:point.x, y:Math.max(-size, point.y - offset), angle:j ? -12 : 5, lift:0, fold:0};
+    return {x:point.x, y:Math.max(-size, point.y - offset), angle:j ? -12 : 5, lift:0, fold:0, turn:0, beat:0, bob:0, facing:0};
   }
 
   function transform(p, j) {
-    const scale = (1 + .32*p.lift*p.lift) * (j ? .74 : 1);
-    return 'translate3d(' + round(p.x) + 'px,' + round(p.y+barHeight) + 'px,0)' + pivots[j] +
-      ' rotate(' + round(p.angle) + 'deg) scale(' + round(scale) + ')';
+    const depth = 1 + .23*p.lift*p.lift;
+    const scale = j ? depth*.74 : Math.min(depth,Math.max(.90,p.y/size) + 1-p.lift);
+    // Transfer the pivot from the feet to the thorax before banking.
+    const hinge = size*scale*p.lift*(j ? .156 : .419);
+    const angle = p.angle*Math.PI/180;
+    const x = p.x - hinge*Math.sin(angle);
+    // Allow for the long pointed wingtip when banking under the top edge.
+    const clearance = j ? 0 : .16*size*p.lift*(1-smooth((p.y/size-1)/.48));
+    const y = p.y + hinge*(Math.cos(angle)-1) + barHeight + p.bob + clearance;
+    return 'translate3d(' + round(x) + 'px,' + round(y) + 'px,0)' + pivots[j] +
+      ' rotate(' + round(p.angle) + 'deg) rotateY(' + round(p.turn) + 'deg) scale(' + round(scale) + ')';
   }
 
-  function wingTransform(j, k, fold) {
-    if (!j) return 'perspective(380px) rotateY(' + (k ? -57 : 57)*fold + 'deg)';
-    return k ? 'rotate(' + 11*fold + 'deg) scaleX(' + (1-.28*fold) + ')'
-             : 'rotate(' + -21*fold + 'deg)';
+  function wingTransform(j,k,p) {
+    const sweep = p.lift - p.fold;
+    if (!j) {
+      const side = k ? -1 : 1;
+      const fold = 46*p.fold + 4*p.lift + side*4*Math.sin((p.angle-5)*Math.PI/180);
+      return 'perspective(380px) rotateY(' + round(side*fold) +
+        'deg) rotate(' + round(side*(4*sweep-3*p.fold)) + 'deg)';
+    }
+    // The side view opens around the slanted body axis.
+    const spread = (k ? -1 : 1) * (30*p.lift + (k ? 35 : 20)*sweep);
+    return 'rotate3d(.82,.57,0,' + round(spread) + 'deg) rotate(' +
+      round((k ? 10 : -18)*p.fold) + 'deg)';
   }
 
   function cancelFlight() {
@@ -1590,9 +1619,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const i = Math.min(perches.length-2, Math.floor(Math.min(index,from.progress)+1e-6));
     const side = i % 2 ? -1 : 1;
     const narrowTurn = i === 1 && width <= 760;
-    const stagger = i < 2 && !narrowTurn ? .05 : .016;
+    const stagger = narrowTurn ? .035 : i < 2 ? .085 : .048;
     const separation = narrowTurn ? 1.85 : .98;
-    const travel = direct ? 30 : Math.max(7, Math.round(distance*40));
+    const travel = direct ? 39 : Math.max(10, Math.round(distance*51));
     const frames = [from];
     const ends = targets.map((target,j) => {
       const start = index === i ? target : perch(i,j,groups[i].excess);
@@ -1601,7 +1630,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const reach = Math.max(0,Math.min(width*.54-Math.abs(end.x-start.x),room-size*1.25));
       return {start,end,reach};
     });
-    for (let n = 1; n <= travel+11; n++) {
+    for (let n = 1; n <= travel+14; n++) {
       const t = Math.min(1,n/travel);
       const time = from.time + n*sampleMs;
       const progress = from.progress + (index-from.progress)*t;
@@ -1609,29 +1638,57 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         const p = {...prev};
         const delay = stagger * (side > 0 ? 1-j : j);
         const phase = direct ? t : clamp01((progress-i-delay)/(1-stagger));
-        const u = phase + (i === 1 || (i === 2 && width <= 760)
-          ? .016*Math.sin(2*Math.PI*phase) : .006*Math.sin(4*Math.PI*phase));
-        const lift = Math.sin(Math.PI*u), wave = lift*lift;
+        const u = phase + .012*Math.sin(tau*phase);
+        const wave = Math.sin(Math.PI*u)**2;
         const {start,end,reach} = ends[j];
         const a = direct ? from.pair[j] : start;
         const b = direct ? targets[j] : end;
-        const x = a.x + (b.x-a.x)*u*u*(3-2*u) + (direct ? 0 : wave * (
-          side*(reach*.77 + size*.26*Math.sin(2*Math.PI*u)) + size*(j-.5)*separation
+        const x = a.x + (b.x-a.x)*smooth(u) + (direct ? 0 : wave * (
+          side*(reach*.77 + size*.26*Math.sin(tau*u)) + size*(j-.5)*separation
         ));
-        // Finish the vertical crossing before the last wingbeat so the feet
-        // descend onto the top of the glyph from either direction.
-        const v = clamp01((u-.135)/.73);
-        const clearance = Math.max(0,(u < .5 ? a.y : b.y) - size*(j ? .65 : .84)-2);
-        const settle = Math.sin(Math.PI*clamp01(Math.min(u,1-u)/.23));
-        const arc = direct ? size*.75 : viewport*(arcHeights[i]+.061*j)+size*.25;
-        const y = a.y + (b.y-a.y)*v*v*(3-2*v) + arc*Math.sin(Math.PI*v)**2
-          - Math.min(size*.33,clearance)*settle*settle;
-        const bank = direct ? Math.sign(b.x-a.x)*24 : direction*side*40+Math.sin(2*Math.PI*u)*10;
+
+        // Leave the letter vertically, sweep across, then brake just above
+        // the next stroke. Each insect takes a slightly different line.
+        const leave = a.y < 0 ? 0 : .12;
+        const approachTime = b.y < 0 ? 0 : .12;
+        const v = clamp01((u-leave)/(1-leave-approachTime));
+        const clearance = Math.max(0,(u < .5 ? a.y : b.y) - size*(j ? .79 : 1.12)-3);
+        const edge = Math.min(u,1-u);
+        const settle = smooth(edge/.13)*(1-smooth((edge-.13)/.17));
+        const arc = direct ? size*.58 : viewport*(arcHeights[i]+.061*j)+size*.25;
+        const drift = Math.sin(tau*(1.65*u+.29*j+.13*i));
+        const y = a.y + (b.y-a.y)*smooth(v) + arc*Math.sin(Math.PI*v)**2
+          + size*.34*wave*drift - Math.min(size*.42,clearance)*settle;
         approach(p,'x',x,19);
         approach(p,'y',y,19);
-        approach(p,'angle',j ? -12-wave*8 : 5+wave*bank,12);
-        approach(p,'lift',lift,20);
-        p.fold = p.lift*(.5-.5*Math.cos(2*Math.PI*time/(j ? 260 : 230)));
+
+        // Faster strokes on take-off, a brief open-wing glide and a few
+        // braking beats. Carry the phase through a reversal or a new swipe.
+        const elapsed = direction < 0 && !direct ? 1-u : u;
+        const glide = Math.exp(-(((elapsed-.48-.10*j+.035*(i%2))/.105)**2));
+        const rate = (j ? 6.9 : 6.1) + .65*Math.sin(tau*(elapsed+.3*j)) - 2.35*glide;
+        p.beat += rate*sampleMs/1000;
+        const beat = Math.cos(tau*p.beat);
+        approach(p,'lift',smooth(edge/.13),28);
+        p.fold = p.lift*(.5-.5*beat)*(1-.90*glide);
+        p.bob = size*p.lift*(1-glide)*(j ? .035 : .045)*Math.sin(tau*(p.beat-.11));
+
+        // Follow the tangent. Hold the turn through a near-vertical dive
+        // so tiny sideways changes cannot flip the body back and forth.
+        const vx = p.xSpeed, vy = p.ySpeed;
+        const deadZone = size*.55 + Math.max(0,vy)*.36;
+        if (Math.abs(vx) > deadZone) p.facing = Math.sign(vx);
+        else p.facing = Math.sign(p.facing) || Math.sign(vx) || side;
+        const tilt = Math.min(148,Math.atan2(Math.abs(vx),size*1.8-vy)*180/Math.PI);
+        if (j) {
+          approach(p,'turn',p.facing > 0 ? 180*p.lift : 0,16);
+          const facing = -Math.cos(p.turn*Math.PI/180);
+          approach(p,'angle',-12+p.lift*(12+facing*(tilt-53)),19);
+        } else {
+          const bearing = nearestAngle(5+p.lift*(p.facing*tilt-5+4*drift),p.angle);
+          const rotation = Math.max(-78,Math.min(78,bearing-p.angle));
+          approach(p,'angle',p.angle+rotation,19);
+        }
         return p;
       });
       frames.push({progress,pair,time});
@@ -1641,6 +1698,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
 
   function createFlight(frames, direct = false) {
+    const last = frames.length-1;
+    const landing = frames[last].pair[0];
+    landing.angle = nearestAngle(landing.angle,frames[last-1].pair[0].angle);
     const animations = [];
     const options = {duration:(frames.length-1)*sampleMs, fill:'both'};
     const add = (node, keys) => {
@@ -1648,22 +1708,23 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     };
     for (let j = 0; j < butterflies.length; j++) {
       const path = frames.map(frame => frame.pair[j]);
-      add(butterflies[j],path.map(p => ({transform:transform(p,j), opacity:round(1-.2*p.lift)})));
-      // Skip flat parts of the leg fade and interpolate between wingbeat extrema.
+      add(butterflies[j],path.map(p => ({transform:transform(p,j)})));
+      // Only store the turning points of each stroke and the leg tuck.
       const feet = [], beats = [];
       path.forEach((p,n) => {
         const offset = n/(path.length-1);
         const prev = path[n-1], next = path[n+1];
-        if (!prev || !next || Math.min(prev.lift,p.lift,next.lift) < 1/3) {
-          feet.push({offset,opacity:round(clamp01(1-3*p.lift))});
+        if (!prev || !next || Math.min(prev.lift,p.lift,next.lift) < .65) {
+          const tuck = smooth(p.lift/.65);
+          feet.push({offset,opacity:round(1-tuck),transform:'scaleY('+round(1-.7*tuck)+')'});
         }
         if (!prev || !next || (p.fold-prev.fold)*(next.fold-p.fold) <= 0) {
-          beats.push({offset,fold:round(p.fold)});
+          beats.push({offset,p});
         }
       });
       add(legs[j],feet);
-      wings[j].forEach((wing,k) => add(wing,beats.map(({offset,fold}) => ({
-        offset, transform:wingTransform(j,k,fold), easing:'ease-in-out'
+      wings[j].forEach((wing,k) => add(wing,beats.map(({offset,p}) => ({
+        offset, transform:wingTransform(j,k,p), easing:'ease-in-out'
       }))));
     }
     return {frames,animations,direct};
@@ -1697,11 +1758,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     if (samePosition(end.pair,targets)) return;
     const from = currentFrame();
     const pos = (from.time-frames[0].time)/sampleMs;
-    const count = Math.max(9,Math.ceil(frames.length-1-pos));
+    const count = Math.max(11,Math.ceil(frames.length-1-pos));
     const tail = [from];
     for (let n = 1; n < count; n++) {
       const f = sample(frames,pos+n);
-      const t = Math.min(1,n/Math.min(count,17));
+      const t = Math.min(1,n/Math.min(count,21));
       const weight = t*t*(3-2*t);
       const pair = f.pair.map((p,j) => ({...p,
         x:p.x+(targets[j].x-end.pair[j].x)*weight,
