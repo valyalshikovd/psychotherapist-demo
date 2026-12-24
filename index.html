@@ -2505,9 +2505,13 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       cancelSnap();
       // Record the starting scroll position before even an instant jump.
       renderedY = null;
-      if (location.hash !== link.hash) {
-        try { history.pushState(null, '', link.hash); } catch { /* Local file preview. */ }
-      }
+      try {
+        // A manual scroll can leave an old fragment that hijacks Back.
+        const from = link.closest('.panel');
+        if (from && location.hash && location.hash !== '#' + from.id)
+          history.replaceState(history.state, '', '#' + from.id);
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      } catch { /* Local file preview. */ }
       target.tabIndex = -1;
       target.focus({preventScroll:true});
       const index = panels.indexOf(target);
