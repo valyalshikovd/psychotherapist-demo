@@ -513,10 +513,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   clip-path:inset(var(--bar) 0 0)
 }
 .flight-shift { position:absolute; inset:0; pointer-events:none; transition:opacity .16s ease }
-/* Paused wings keep their shape without painting over the letters below. */
-.butterfly-flight.mid-arc { mix-blend-mode:darken }
-.mid-arc .flight-shift { opacity:.48; transition-duration:.3s }
-.mid-arc .legs { opacity:0 }
+/* On a scrolling page the photo and sprigs are below the wings,
+   the type and controls above them. Desktop sheets stay isolated. */
+.touch-flight .panel, .touch-flight .sheet { isolation:auto }
+.touch-flight .sheet > .paper-art { z-index:0 }
+.touch-flight .butterfly-flight { z-index:1 }
+.touch-flight .sheet > .wrap, .touch-flight .hero-top { position:relative; z-index:2 }
+.touch-flight .sheet :is(p,li) { text-shadow:0 0 2px var(--paper),0 0 1px var(--paper) }
+.butterfly.airborne .legs { opacity:0 }
 .butterfly {
   position:absolute; top:0; left:0; width:var(--wingspan); aspect-ratio:160/134;
   transform:translate(-150%,-150%); will-change:transform
@@ -536,7 +540,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media (prefers-reduced-motion:no-preference) {
   .butterfly .wing { will-change:transform }
   .butterfly .legs { will-change:opacity,transform }
-  .in-flight .legs { opacity:0 }
   .butterfly-open .legs { transform-origin:50% 67% }
   .butterfly-profile .legs { transform-origin:29% 78% }
   /* During a turn, the near and far wings pass on either side of the body. */
@@ -1872,137 +1875,220 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return goal-prev >= threshold-margin ? next : prev;
   }
 
-  // Touch pages scroll in normal flow. Follow one curve between each pair
-  // of headings, using actual scroll distance rather than a flight timer.
-  let stops, touchPair, lastTick, lastMove, lastPosition, segment;
-  let flutter = false, between = false;
-
+  // Touch: measure everything once in page coordinates. Each flight has its
+  // own clock. Scrolling can shorten it, reverse it or skip a destination.
+  let stops, stopIndex, touchPair, lastTick, lastPosition, photo, textLines;
   function measureStops(extra) {
-    stops = [];
+    const top = i => groups[i].top-barHeight;
+    const rect = document.querySelector('.portrait').getBoundingClientRect();
+    photo = {top:rect.top+scrollY-barHeight,height:rect.height};
+    const headings = [];
     function add(i, letters, inset = 0) {
-      const high = Math.max(letters[0].y,letters[1].y);
-      const offset = Math.max(inset,high-viewport+size);
-      stops.push({
-        at:groups[i].top-barHeight+offset,
-        pair:letters.map(p => ({x:p.x,y:p.y-offset}))
+      const high = Math.max(...letters.map(p => p.y));
+      headings.push({
+        id:letters === extra ? 'requests' : i,
+        at:top(i)+Math.max(inset,high-viewport+size),
+        pair:letters.map(p => ({x:p.x,y:top(i)+p.y})), title:true
       });
     }
     perches.forEach((letters,i) => {
-      // On short screens the closing line is visible at the end of its sheet.
       add(i,letters,i === 2 ? groups[i].excess : 0);
       if (i === 1 && extra) add(i,extra,extra[0].y-viewport*.21);
     });
+
+    // Long passages need clear air between headings. Use the actual rules
+    // and paragraph gaps so a pause never strands a butterfly on a sentence.
+    const gaps = [];
+    function gap(id, y, left, right, level = .46, spread = 0) {
+      const pair = [left,right].map((x,j) => ({x:x*width,y:y+size*(j ? .26 : .4)+(j ? -spread : spread)}));
+      gaps.push({id,at:y-level*viewport,pair});
+    }
+    gap('portrait',photo.top+photo.height*.49,.14,.82,.41,photo.height*.13);
+    textLines = [];
+    groups.forEach((group,i) => {
+      for (const {item,top:offset,height} of group.lines) {
+        const y = top(i)+offset;
+        if (item.matches('.topics li:nth-child(3)')) gap(item,y,.32,.72);
+        if (item.matches('.topics li:nth-child(6)')) gap(item,y,.18,.51);
+        if (item.matches('.topics li:last-child')) gap(item,y+height+size,.49,.79,.43);
+        if (item.matches('.schools li:last-child')) gap(item,y,.26,.61,.38);
+        if (extra && item.matches('.bio p:nth-of-type(2)') && extra[0].y > viewport*.98)
+          gap(item,y+height-10,.76,.89,.34);
+        if (item.matches('.lily, .stalk-frame')) continue;
+        const box = item.getBoundingClientRect();
+        letterRange.selectNodeContents(item);
+        for (const line of letterRange.getClientRects()) {
+          if (!line.width || line.height > size*2) continue;
+          textLines.push({left:line.left,right:line.right,top:y+line.top-box.top,bottom:y+line.bottom-box.top});
+        }
+      }
+    });
+    // A mobile toolbar can resize the viewport many times in one swipe.
+    // Keep the same flight clock if only the coordinates have changed.
+    const previous = stops?.[stopIndex]?.id;
+    stops = [];
+    headings.forEach((a,i) => {
+      stops.push(a);
+      const b = headings[i+1];
+      if (!b) return;
+      for (const g of gaps) {
+        if (g.at > stops[stops.length-1].at+size*2 && g.at < b.at-size*2 &&
+            g.pair[0].y > a.pair[0].y+size && g.pair[0].y < b.pair[0].y-size) stops.push(g);
+      }
+    });
+    // A very short screen can fit neither the departing title nor the
+    // next gap. Bridge that stretch instead of waiting at the top edge.
+    const spacing = Math.max(size*2,viewport*.9-size*1.35);
+    stops = stops.flatMap((a,i,list) => {
+      const b = list[i+1];
+      if (!b) return [a];
+      const count = Math.ceil(Math.max(...a.pair.map((p,j) => b.pair[j].y-p.y))/spacing);
+      const hops = [a];
+      for (let n=1;n<count;n++) {
+        const t = n/count;
+        const pair = a.pair.map((p,j) => ({
+          x:width*(j ? .84-.13*t : .16+.17*t), y:p.y+(b.pair[j].y-p.y)*t
+        }));
+        hops.push({id:'hop-'+i+'-'+n,at:a.at+(b.at-a.at)*t,pair});
+      }
+      return hops;
+    });
+    // Switch while the next letter is already in view. A little hysteresis
+    // prevents a hesitant finger from repeatedly starting the same flight.
+    for (let i=1;i<stops.length;i++) {
+      const a = stops[i-1], b = stops[i];
+      const span = b.at-a.at;
+      const leave = a.title ? Math.min(a.pair[0].y-size*1.2,a.at+span*.24) : a.at+span*.36;
+      const latest = Math.min(a.pair[0].y,a.pair[1].y)-size;
+      const visible = Math.max(b.pair[0].y,b.pair[1].y)-viewport*.86;
+      b.down = Math.min(b.at-span*.1,Math.max(a.at+3,Math.min(latest,Math.max(leave,visible))));
+      b.up = Math.max(a.at+1,b.down-Math.min(24,span*.1));
+    }
+    const index = stops.findIndex(s => s.id === previous);
+    stopIndex = index < 0 ? null : index;
   }
 
-  // Stopping the scroll or reversing mid-arc keeps the same curve.
-  // Only a departure from a heading can choose another bend.
-  function touchTargets(y) {
-    let i = 0;
-    while (i < stops.length-2 && y > stops[i+1].at) i++;
-    const a = stops[i], b = stops[i+1];
-    const t = clamp01((y-a.at)/Math.max(1,b.at-a.at));
-    // Keep the last title attached on short landscape screens.
-    if (y > b.at) {
-      between = false;
-      return b.pair.map(p => ({x:p.x,y:p.y+b.at-y}));
-    }
-    const near = t < .5 ? a : b;
-    const distance = Math.abs(near.at-y);
-    between = distance > 12;
-    if (distance <= 1) {
-      segment = null;
-      return near.pair.map(p => ({x:p.x,y:p.y+near.at-y}));
-    }
-    if (segment !== i) {
-      segment = i;
-      bends[i] += tau*(.28+.11*Math.random());
-    }
+  function takeOff(p,j,stop,now,y,fast) {
+    const point = stop.pair[j];
+    p.y = p.screenY;
+    const short = Math.abs(stop.at-y) < 70;
+    const continuing = !!p.arc;
+    const dx = point.x-p.x;
+    const travel = Math.hypot(dx,point.y-y-p.y);
+    const bend = .65+Math.random()*.35;
+    const side = j ? 1 : -1;
+    const bio = j && (stop.id === 'requests' || (stop.id === 1 && stops[stopIndex]?.id === 'requests'));
+    const reach = Math.min(width*(bio ? .43 : .21),travel*.39)*bend;
+    const room = side < 0 ? Math.min(p.x,point.x) : width-Math.max(p.x,point.x);
+    p.arc = {
+      x:p.x, y:p.y, lift:p.lift, angle:p.angle,
+      start:now+(fast || continuing ? 0 : j*54), distance:0,
+      duration:(fast || short ? 210 : 365+Math.min(245,travel*.45))+j*48,
+      sway:side*Math.min(reach,Math.max(0,room-size)),
+      rise:Math.min(viewport*.15,travel*.31)*bend*(j ? .57 : 1),
+      phase:Math.random()*tau
+    };
+  }
 
-    const u = (t+smooth(t))*.5;
-    const bow = 2*u*(1-u);
-    const side = i%2 ? -1 : 1;
-    return a.pair.map((p,j) => {
-      const q = b.pair[j];
-      const bend = bends[i]+j*.7;
-      // Keep the control point inside the page so the arc rounds off
-      // naturally, with no straight stretch against the viewport edge.
-      const middle = (p.x+q.x)*.5;
-      const reach = width*.43+size*(j-.5+.46*Math.cos(bend));
-      const control = Math.max(width*.12,Math.min(width*.88,middle+side*reach));
-      const rise = Math.max(.04*viewport,.35*viewport-.70*Math.abs(q.y-p.y));
-      const arc = rise+size*(j-.5+.39*Math.sin(bend+tau*u));
-      const x = p.x+(q.x-p.x)*u + bow*(control-middle);
-      const h = p.y+(q.y-p.y)*u + bow*arc;
-      // Ease the last few pixels onto the moving letter, in both directions.
-      const grip = 1-smooth((distance-1)/28);
-      const foot = near.pair[j];
-      return {x:x+(foot.x-x)*grip, y:h+(foot.y+near.at-y-h)*grip};
-    });
+  // Route the open wings to the left of the face and the profile to the
+  // right. Check the displayed position too, even during a sudden reversal.
+  function aroundPortrait(x,y,j) {
+    const h = (y-photo.top)/photo.height;
+    const before = (photo.top-stops[0].pair[1].y)*.95/photo.height;
+    if (h <= -before || h >= 1.05) return x;
+    const guard = smooth((h+before)/(before+.16))*smooth((1.05-h)/.25);
+    const outside = width*(j ? .76+.06*Math.sin(h*Math.PI) : .17-.045*Math.sin(h*Math.PI));
+    return x+guard*((j ? Math.max(outside,x) : Math.min(outside,x))-x);
+  }
+
+  // Lighten only the wing passing behind a line. No DOM reads on scroll.
+  function wingOpacity(x,y,j) {
+    const r = size*(j ? .33 : .47);
+    let distance = r*1.65;
+    for (const line of textLines) {
+      if (line.top-y >= distance || y-line.bottom >= distance) continue;
+      distance = Math.min(distance,Math.max(line.left-x,x-line.right,line.top-y,y-line.bottom,0));
+    }
+    return .22+.78*smooth((distance-r*.5)/(r*.63));
   }
 
   function touchFlight(now, position) {
     const last = groups[groups.length-1];
     const y = Math.max(0,Math.min(position,last.top-barHeight+last.excess));
-    if (y !== lastPosition) {
-      lastPosition = y;
-      lastMove = touchPair ? now : -Infinity;
-    }
-    const moving = touchPair && !reduce.matches && now-lastMove < 115;
-    const targets = touchTargets(y);
     const instant = !touchPair || reduce.matches;
     const dt = instant ? 0 : Math.min(.064,Math.max(.001,(now-lastTick)/1000));
+    const dy = instant ? 0 : y-lastPosition;
+    lastPosition = y;
     lastTick = now;
-    if (instant) touchPair = targets.map((target,j) => ({
-      ...target,angle:j ? -12 : 5,turn:0,lift:0,beat:j*.22,bob:0,fold:0
+    let index = stopIndex ?? 0;
+    while (index+1 < stops.length && y >= stops[index+1].down) index++;
+    while (index && y < stops[index].up) index--;
+    const stop = stops[index];
+    if (instant) touchPair = stop.pair.map((point,j) => ({
+      x:point.x,y:point.y-y,angle:j ? -12 : 5,turn:0,lift:0,beat:j*.22,bob:0,fold:0
     }));
 
-    let flying = !!moving;
+    let flying = false;
     for (let j=0; j<2; j++) {
-      const p = touchPair[j], target = targets[j];
-      const dist = Math.hypot(target.x-p.x,target.y-p.y);
-      if (dist > .16) flying = true;
-      // A short damped response carries velocity through reversals. The
-      // latest scroll position always supersedes the previous destination.
-      const rate = (moving ? 30 : Math.max(14,24-dist/32))-j*2;
-      approach(p,'x',target.x,rate,dt);
-      approach(p,'y',target.y,rate,dt);
-      const speed = Math.hypot(p.xSpeed,p.ySpeed);
-      const lift = smooth(Math.max(speed/250,dist/48));
-      approach(p,'lift',lift,28,dt);
-      if (p.lift > .008 || speed > 2) flying = true;
-      const bearing = Math.atan2(p.xSpeed,110-p.ySpeed)*180/Math.PI;
-      const tilt = Math.min(65,Math.max(-65,bearing));
-      const angle = j ? -12+p.lift*(tilt*.55+8) : 5+p.lift*tilt;
-      if (j) {
-        if (Math.abs(p.xSpeed) > 55) p.right = p.xSpeed > 0;
-        approach(p,'turn',p.right ? 180*p.lift : 0,21,dt);
+      const p = touchPair[j], point = stop.pair[j], node = butterflies[j];
+      const destY = point.y-y;
+      const departing = !instant && stopIndex !== index;
+      if (departing) {
+        const fast = Math.abs(dy) > viewport*.18 || (stopIndex != null && Math.abs(stopIndex-index)>1);
+        takeOff(p,j,stop,now,y,fast);
       }
-      approach(p,'angle',angle,24,dt);
-      p.beat += dt*((j ? 5.8 : 5.1)+p.lift);
-      p.fold = p.lift*(.5-.5*Math.cos(tau*p.beat));
-      p.bob = size*.04*p.lift*Math.sin(tau*(p.beat-.11));
-    }
-    carrier.parentElement.classList.toggle('mid-arc',between && !flying);
-    if (flutter !== flying) {
-      flutter = flying;
-      carrier.classList.toggle('in-flight',flying);
-    }
-    for (let j=0; j<2; j++) {
-      const p = touchPair[j];
-      if (!flying) {
-        Object.assign(p,targets[j],{angle:j ? -12 : 5,lift:0,bob:0,fold:0,turn:0,turnSpeed:0,
-          xSpeed:0,ySpeed:0,liftSpeed:0,angleSpeed:0});
+      const arc = p.arc;
+      const idle = j ? -12 : 5;
+      if (arc) {
+        // Time carries a short swipe to completion. The scroll contribution
+        // catches up with a flick without queuing abandoned sections.
+        // The launch position already includes the first scroll event.
+        const scroll = departing ? 0 : Math.max(-viewport*.10,Math.min(viewport*.10,dy));
+        arc.distance += Math.abs(scroll);
+        const t = clamp01((now-arc.start)/arc.duration+arc.distance/(viewport*(j ? .77 : .66)));
+        const u = smooth(t), bow = 4*u*(1-u);
+        const wave = Math.sin(arc.phase+tau*t);
+        const x = arc.x+(point.x-arc.x)*u+bow*(arc.sway+size*.28*wave);
+        const h = arc.y+(destY-arc.y)*u-bow*(arc.rise+size*.29*Math.cos(arc.phase+tau*t));
+        p.y -= scroll*u;
+        const rate = 34+u*24;
+        approach(p,'x',x,rate,dt);
+        approach(p,'y',h,rate,dt);
+        const error = Math.hypot(p.x-point.x,p.y-destY);
+        if (t === 1 && error < 1.1) p.arc = null;
+        const launch = smooth(t/.18);
+        p.lift = (arc.lift+(1-arc.lift)*launch)*(1-smooth((t-.72)/.28)*smooth(1-error/size));
+        const bank = Math.atan2(p.xSpeed,260+Math.abs(p.ySpeed)*.36);
+        const tilt = idle+p.lift*(bank*(j ? 24 : 38)+wave*7);
+        p.angle = arc.angle+(tilt-arc.angle)*launch;
+        p.beat += dt*((j ? 5.7 : 4.9)+p.lift+.38*wave);
+        p.fold = p.lift*(.5-.5*Math.cos(tau*p.beat));
+        p.bob = size*.046*p.lift*Math.sin(tau*(p.beat-.11));
       }
-      // Allow for the wing tip at full bank, including the comparison bar.
-      const x = Math.max(size*(.5+.26*p.lift)+3,Math.min(width-size*(.55+.33*p.lift)-4,p.x));
+      if (!p.arc) {
+        // Once down, the feet follow the actual baseline without spring lag.
+        p.x = point.x; p.y = destY; p.angle = idle;
+        p.lift = p.fold = p.bob = p.xSpeed = p.ySpeed = 0;
+      } else flying = true;
       const top = size*(.84+.35*p.lift)+1.5;
       const bottom = viewport-size*(.06+.57*p.lift)-3;
       const safeY = Math.max(top,Math.min(bottom,p.y));
-      butterflies[j].style.transform = transform({...p,x,y:safeY},j,true);
+      const center = y+safeY-size*(j ? .21 : .41);
+      const landed = !p.arc && stop.title && Math.abs(safeY-destY)<2;
+      const routed = landed ? p.x : aroundPortrait(p.x,center,j);
+      const x = Math.max(size*(.5+.26*p.lift)+3,Math.min(width-size*(.55+.33*p.lift)-4,routed));
+      // A reversal starts at the displayed pose even after a huge swipe.
+      p.screenY = safeY;
+      node.classList.toggle('airborne',!landed);
+      const contact = stop.title ? 1-smooth(Math.hypot(x-point.x,safeY-destY)/(size*.43)) : 0;
+      node.style.opacity = landed ? '' : round(Math.max(contact,wingOpacity(x+(j ? size*.14 : 0),center,j)));
+      node.style.transform = transform({...p,x,y:safeY},j,true);
       wings[j].forEach((wing,k) => {
-        wing.style.transform = flying ? wingTransform(j,k,p) : '';
+        wing.style.transform = p.arc ? wingTransform(j,k,p) : '';
       });
     }
+    stopIndex = index;
+    carrier.classList.toggle('in-flight',flying);
     if (flying) scheduleFrame(false);
   }
 
@@ -2353,8 +2439,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function applyMotion() {
     touchPair = null;
-    flutter = false;
-    carrier.parentElement.classList.remove('mid-arc');
+    root.classList.toggle('touch-flight', !desktop.matches);
+    for (const node of butterflies) {
+      node.classList.remove('airborne');
+      node.style.removeProperty('opacity');
+    }
     carrier.classList.remove('in-flight');
     carrier.style.removeProperty('transform');
     for (const pair of wings) pair.forEach(wing => wing.style.removeProperty('transform'));
