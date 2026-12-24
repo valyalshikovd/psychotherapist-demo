@@ -120,6 +120,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .bio strong span { display:inline-block; max-width:100% }
 .lead { font-size:clamp(1.05rem,1.6vw,1.65rem); margin:24px 0 20px }
 .topics { border-bottom:1px solid var(--faint) }
+.topics b { font-weight:inherit }
 .topics li { display:grid; grid-template-columns:1.75em 1fr; padding:clamp(11px,1.07vw,20px) 0; border-top:1px solid var(--faint); font-size:var(--body); line-height:1.43; text-wrap:pretty }
 .marker { font-variant-numeric:tabular-nums }
 .letter,.contact-copy { display:flex; align-items:center; flex-direction:column; text-align:center }
@@ -269,7 +270,11 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .bio p,.lead { margin-top:16px }
   .requests h2 { max-width:13ch; text-wrap:balance }
   .lead { margin-bottom:20px }
-  .topics li { padding-block:16px; line-height:1.5; grid-template-columns:1.55em 1fr }
+  .topics li { padding-block:10px; line-height:1.45; grid-template-columns:1.55em 1fr }
+  .topics b { font-family:var(--heading); font-weight:600; letter-spacing:-.025em }
+  /* Keep the two landing gaps between paragraphs clear of text. */
+  .topics li:is(:nth-child(2),:nth-child(5)) { padding-bottom:16px }
+  .topics li:is(:nth-child(3),:nth-child(6)) { padding-top:16px }
   .letter p:not(.display),.invite { max-width:37ch; font-size:clamp(1.045rem,4.5vw,1.42rem) }
   .letter .display { font-size:calc(var(--title-size)*.735); line-height:1.09; margin-top:1.12em }
   .panel.education .wrap { padding-block:clamp(28px,4.8vh,64px) }
@@ -870,14 +875,14 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         <h2 data-reveal>С чем я могу помочь</h2>
         <p class="lead" data-reveal>Возможно, вам знакомо что-то из этого:</p>
         <ol class="topics" role="list">
-          <li data-reveal data-layer="Запрос 1"><span class="marker" aria-hidden="true">1.</span><span>Я постоянно сомневаюсь в себе и боюсь делать то, что мне действительно нравится.</span></li>
-          <li data-reveal data-layer="Запрос 2"><span class="marker" aria-hidden="true">2.</span><span>Я чувствую себя одиноко, даже когда нахожусь среди людей.</span></li>
-          <li data-reveal data-layer="Запрос 3"><span class="marker" aria-hidden="true">3.</span><span>Я хочу изменить свою жизнь, но сталкиваюсь с непониманием и отсутствием поддержки.</span></li>
-          <li data-reveal data-layer="Запрос 4"><span class="marker" aria-hidden="true">4.</span><span>Я снова и снова прокручиваю в голове неприятный разговор, который давно закончился, но до сих пор не могу эмоционально его отпустить.</span></li>
-          <li data-reveal data-layer="Запрос 5"><span class="marker" aria-hidden="true">5.</span><span>Мне всё ещё важно доказать родителям, что я чего-то стою, и получить их признание.</span></li>
-          <li data-reveal data-layer="Запрос 6"><span class="marker" aria-hidden="true">6.</span><span>Я тяжело переживаю расставание и не знаю, как двигаться дальше.</span></li>
-          <li data-reveal data-layer="Запрос 7"><span class="marker" aria-hidden="true">7.</span><span>Мне сложно выстраивать близкие отношения: я сталкиваюсь с недопониманием, страхом потерять партнёра или не могу найти баланс между близостью и собственными границами.</span></li>
-          <li data-reveal data-layer="Запрос 8"><span class="marker" aria-hidden="true">8.</span><span>Я хочу построить здоровые отношения, но не понимаю, с чего начать и как не терять себя рядом с другим человеком.</span></li>
+          <li data-reveal data-layer="Запрос 1"><span class="marker" aria-hidden="true">1.</span><span>Я постоянно <b>сомневаюсь в себе</b> и боюсь делать то, что мне действительно нравится.</span></li>
+          <li data-reveal data-layer="Запрос 2"><span class="marker" aria-hidden="true">2.</span><span>Я <b>чувствую себя одиноко</b>, даже когда нахожусь среди людей.</span></li>
+          <li data-reveal data-layer="Запрос 3"><span class="marker" aria-hidden="true">3.</span><span>Я хочу <b>изменить свою жизнь</b>, но сталкиваюсь с непониманием и отсутствием поддержки.</span></li>
+          <li data-reveal data-layer="Запрос 4"><span class="marker" aria-hidden="true">4.</span><span>Я снова и снова прокручиваю в голове <b>неприятный разговор</b>, который давно закончился, но до сих пор не могу эмоционально его отпустить.</span></li>
+          <li data-reveal data-layer="Запрос 5"><span class="marker" aria-hidden="true">5.</span><span>Мне всё ещё важно <b>доказать родителям</b>, что я чего-то стою, и получить их признание.</span></li>
+          <li data-reveal data-layer="Запрос 6"><span class="marker" aria-hidden="true">6.</span><span>Я тяжело <b>переживаю расставание</b> и не знаю, как двигаться дальше.</span></li>
+          <li data-reveal data-layer="Запрос 7"><span class="marker" aria-hidden="true">7.</span><span>Мне сложно выстраивать близкие отношения: я сталкиваюсь с недопониманием, <b>страхом потерять партнёра</b> или не могу найти баланс между близостью и собственными границами.</span></li>
+          <li data-reveal data-layer="Запрос 8"><span class="marker" aria-hidden="true">8.</span><span>Я хочу построить здоровые отношения, но не понимаю, с чего начать и как <b>не терять себя</b> рядом с другим человеком.</span></li>
         </ol>
       </div>
     </div>
