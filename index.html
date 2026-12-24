@@ -64,34 +64,10 @@ main { overflow-x:clip }
 .panel:not(:first-child) .sheet { box-shadow:0 -1px 0 var(--faint) }
 .panel:not(:first-child) .wrap { margin-block:auto; padding-block:clamp(46px, 6.5vh, 110px) }
 @media screen and (prefers-reduced-motion:no-preference) {
-  .motion .waiting { opacity:0 }
-  .motion .appearing:not(.lily,.stalk-frame) {
-    animation:show-text .7s ease both, move-text .62s cubic-bezier(.2,.7,.24,1) both;
-    animation-delay:var(--delay,0ms)
-  }
-  @keyframes show-text { from {opacity:0} to {opacity:1} }
-  @keyframes move-text {
-    from { transform:translate(var(--enter-x,0px),var(--enter-y,18px)) }
-    to { transform:translate(0,0) }
-  }
-
-  /* Enter from the two edges of a spread. Keep reading text near its baseline. */
-  .hero h1, .bio [data-reveal], .training h2 {
-    --enter-x:clamp(-42px,-3vw,-12px); --enter-y:0px
-  }
-  .message [data-reveal], .requests h2, .requests .lead, .schools li {
-    --enter-x:clamp(12px,3vw,42px); --enter-y:0px
-  }
-  .mast [data-reveal] { --enter-y:-9px }
-  .hero h1, .requests h2, .schools li:first-child { --delay:70ms }
-  .bio p, .message p, .requests .lead, .schools li:nth-child(2), .contact .invite { --delay:140ms }
-  .message a, .schools li:nth-child(3), .contact .booking { --delay:210ms }
-  .schools li:nth-child(4), .contact .note { --delay:280ms }
-  .topics li { --enter-y:12px }
-  .topics li:nth-child(1) { --delay:50ms }
-  .topics li:nth-child(2) { --delay:90ms }
-  .topics li:nth-child(3) { --delay:130ms }
-  .topics li:nth-child(n+4) { --delay:160ms }
+  /* Only the flowers wait for scrolling. Copy stays readable from the first frame. */
+  .motion :is(.lily,.stalk-frame):not(.appearing) { opacity:0 }
+  .hero-copy h1, .message p { animation:introduce .18s ease-out }
+  @keyframes introduce { from { opacity:.8 } }
 
   /* Touch screens keep the normal document flow in both orientations. */
   .stacked .panel:not(:last-child) .track { display:flow-root; margin-bottom:calc(-1 * var(--screen)) }
@@ -114,9 +90,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .bio { position:relative; display:flex; flex-direction:column; min-width:0 }
 .bio p { margin-top:24px; font-size:clamp(1rem,1.26vw,1.3rem); line-height:1.45; text-wrap:pretty }
 .bio p+p { margin-top:.86em }
-.bio p:nth-of-type(2) { --delay:210ms }
-.bio p:nth-of-type(3) { --delay:280ms }
-.bio p:nth-of-type(4) { --delay:350ms }
 .bio strong span { display:inline-block; max-width:100% }
 .lead { font-size:clamp(1.05rem,1.6vw,1.65rem); margin:24px 0 20px }
 .topics { border-bottom:1px solid var(--faint) }
@@ -128,8 +101,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .letter p+p { margin-top:1.18em }
 .letter .display { margin-top:.85em; font-size:calc(var(--title-size)*1.04); line-height:1.05 }
 .meeting-contact { display:none }
-.letter p:nth-of-type(2) { --delay:120ms }
-.letter p:nth-of-type(3) { --delay:240ms }
 .panel.education .wrap { padding-block:clamp(30px,4.6vh,84px) }
 .training h2 { margin-bottom:clamp(32px,3.8vw,82px); font-size:calc(var(--title-size)*1.32) }
 .schools { border-bottom:1px solid var(--ink) }
@@ -229,7 +200,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .certificate-download span { display:none }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #certificate-viewer[open], #certificate-viewer[open]::backdrop { animation:show-text .2s ease-out }
+  #certificate-viewer[open], #certificate-viewer[open]::backdrop { animation:show-certificate .2s ease-out }
+  @keyframes show-certificate { from {opacity:0} to {opacity:1} }
 }
 .contact h2 { font-size:calc(var(--title-size)*1.82); margin-bottom:clamp(26px,2.4vw,53px) }
 .invite { max-width:32ch }
@@ -1416,9 +1388,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return shade;
   });
   const coverageBySheet = [];
+  // The butterflies still need the text bounds, even when only flowers animate.
   const groups = panels.map(panel => ({
-    items: [...panel.querySelectorAll('[data-reveal]')],
-    visible: false
+    items: [...panel.querySelectorAll('[data-reveal], .meeting-contact')]
   }));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
@@ -1542,9 +1514,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const text = title.firstChild;
       const style = getComputedStyle(title);
       lettering.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      // Subtract the current reveal translation, so the destination stays
-      // still even when we remeasure partway through a heading animation.
-      const shift = style.transform === 'none' ? {e:0, f:0} : new DOMMatrix(style.transform);
       const sheetTop = sheets[i].getBoundingClientRect().top;
       return letters.map(([part, fraction = .5]) => {
         const index = Math.max(0, text.data.indexOf(part));
@@ -1552,9 +1521,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         letterRange.setEnd(text, index + 1);
         const box = letterRange.getBoundingClientRect();
         const ink = lettering.measureText(text.data[index]);
-        const left = box.left - shift.e - ink.actualBoundingBoxLeft;
+        const left = box.left - ink.actualBoundingBoxLeft;
         const width = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
-        const baseline = box.top - shift.f - sheetTop
+        const baseline = box.top - sheetTop
           + (ink.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .97);
         return {x:left + width*fraction, y:baseline - ink.actualBoundingBoxAscent + .5};
       });
@@ -2185,18 +2154,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     });
   }
 
-  function resetGroup(group) {
-    group.visible = false;
-    group.pending = group.items.length;
-    for (const item of group.items) {
-      item.classList.remove('appearing');
-      item.classList.add('waiting');
-    }
-  }
-  function enter(item) {
-    item.classList.remove('waiting');
-    item.classList.add('appearing');
-  }
   function updateSections(y) {
     renderedY = y;
     const bottom = viewport + barHeight;
@@ -2217,20 +2174,15 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       }
       const start = Math.max(barHeight,top);
       const end = Math.min(bottom,top + group.height);
-      if (end-start <= 1) {
-        if (group.visible) resetGroup(group);
-        continue;
-      }
-      group.visible = true;
-      if (!group.pending) continue;
-      for (const line of group.lines) {
-        if (!line.item.classList.contains('waiting')) continue;
+      for (const line of group.flowers) {
+        if (line.item.classList.contains('appearing')) {
+          if (end-start <= 1) line.item.classList.remove('appearing');
+          continue;
+        }
         const lineTop = sheetTop + line.top;
         const exposed = Math.min(end,lineTop+line.height) - Math.max(start,lineTop);
-        if (exposed > 0 && exposed >= line.threshold) {
-          enter(line.item);
-          group.pending--;
-        }
+        if (exposed > 0 && exposed >= .12*Math.min(line.height,viewport))
+          line.item.classList.add('appearing');
       }
     }
     if (Math.abs(goal - Math.round(goal)) < .002) goal = Math.round(goal);
@@ -2488,10 +2440,9 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       group.excess = Math.max(0, box.height - viewport);
       group.lines = group.items.map(item => {
         const rect = item.getBoundingClientRect();
-        const transform = item.classList.contains('appearing') ? getComputedStyle(item).transform : 'none';
-        const shift = transform === 'none' ? 0 : new DOMMatrix(transform).f;
-        return {item, top:rect.top - box.top - shift, height:rect.height, threshold:.12*Math.min(rect.height,viewport)};
+        return {item, top:rect.top - box.top, height:rect.height};
       });
+      group.flowers = group.lines.filter(line => line.item.matches('.lily, .stalk-frame'));
       const copy = sheet.querySelector('.letter, .contact-copy');
       if (copy) group.space = (sheet.clientHeight-copy.offsetHeight)/2 + parseFloat(getComputedStyle(copy).paddingTop);
     }
@@ -2526,15 +2477,10 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     destination = anchor = null;
     root.classList.toggle('motion', !reduce.matches);
     root.classList.toggle('stacked', desktop.matches && !reduce.matches);
-    for (const group of groups) {
-      resetGroup(group);
-      if (reduce.matches) group.items.forEach(item => item.classList.remove('waiting'));
-    }
+    for (const item of document.querySelectorAll('.lily.appearing, .stalk-frame.appearing'))
+      item.classList.remove('appearing');
     requestMeasure();
   }
-  document.addEventListener('animationend', event => {
-    if (event.animationName === 'show-text') event.target.classList.remove('appearing');
-  });
   document.addEventListener('focusin', event => {
     const section = event.target.closest('section');
     if (!section || section === event.target || !event.target.matches(':focus-visible')) return;
