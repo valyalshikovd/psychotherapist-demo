@@ -2526,8 +2526,16 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const section = event.target.closest('section');
     if (!section || section === event.target || !event.target.matches(':focus-visible')) return;
     const rect = event.target.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    if (hit?.closest('section') !== section) section.scrollIntoView({behavior:'instant'});
+    const x = rect.left + rect.width / 2;
+    const visible = y => document.elementFromPoint(x, y)?.closest('section') === section;
+    if (visible(rect.top + 1) && visible(rect.bottom - 1)) return;
+    // Keep the focused control in view without letting the next sticky sheet cover it.
+    const sheet = event.target.closest('.sheet').getBoundingClientRect();
+    const available = innerHeight - barHeight;
+    const center = rect.top - sheet.top + (rect.height - available) / 2;
+    const offset = Math.max(0, Math.min(center, sheet.height - available));
+    const top = scrollY + section.getBoundingClientRect().top - barHeight + offset;
+    window.scrollTo({top, behavior:'instant'});
   });
   for (const link of document.querySelectorAll('a[href^="#"]')) {
     link.addEventListener('click', event => {
