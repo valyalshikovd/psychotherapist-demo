@@ -2414,13 +2414,18 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function measure() {
     needsMeasure = false;
-    // Rotation may clamp scrollY before resize fires. Use the last rendered
-    // position, and leave mobile address-bar changes to the browser.
-    const resized = width !== innerWidth || (desktop.matches && viewport + barHeight !== innerHeight);
+    // Rotation may clamp scrollY before resize fires. Use the last rendered position.
+    const resized = width !== innerWidth || viewport + barHeight !== innerHeight;
     let reading, progress, crossing;
     if (resized && renderedY != null) {
       const top = renderedY + barHeight;
-      reading = groups.filter(group => group.top <= top + 1).pop();
+      // When the mobile toolbar changes height, keep a settled section aligned
+      // without changing the scroll position during a swipe or between sections.
+      if (width === innerWidth && !desktop.matches) {
+        if (!touching) reading = groups.find(group => Math.abs(group.top - top) <= 1);
+      } else {
+        reading = groups.filter(group => group.top <= top + 1).pop();
+      }
       if (reading) {
         const offset = top - reading.top;
         progress = reading.excess > 1 ? clamp01(offset / reading.excess) : 0;
