@@ -52,7 +52,6 @@ strong { font-family:var(--heading); font-weight:700; color:var(--ink); letter-s
   transition:color .24s ease, background-color .24s ease;
 }
 .arrow { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round }
-.pill:disabled { -webkit-text-fill-color:currentColor; opacity:1 }
 @media (hover:hover) {
   a.pill:hover { color:var(--paper); background:var(--ink); border-color:var(--ink) }
   .mast a:hover { text-decoration:underline; text-underline-offset:.25em }
@@ -108,7 +107,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .school { max-width:24ch; font-size:clamp(1.4rem,2.1vw,2.38rem); line-height:1.22; letter-spacing:-.025em; text-wrap:balance }
 .program { font-size:var(--body); line-height:1.48 }
 .year { font-size:clamp(1.15rem,1.7vw,2rem); text-align:right; font-variant-numeric:tabular-nums }
-.note { font-size:clamp(.93rem,1.12vw,1.21rem); line-height:1.45; color:#394059 }
 .certificate-link {
   display:flex; align-items:center; gap:.68em; width:fit-content; max-width:100%; margin-top:14px;
   font:500 clamp(.92rem,1.14vw,1.15rem)/1.35 var(--heading); letter-spacing:-.02em
@@ -206,7 +204,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .contact h2 { font-size:calc(var(--title-size)*1.82); margin-bottom:clamp(26px,2.4vw,53px) }
 .invite { max-width:32ch }
 .booking { margin-top:clamp(28px,3vw,62px) }
-.contact .note { margin-top:18px; text-wrap:balance }
+.session-price { margin-top:18px; font-size:var(--body) }
 @media (min-width:1000px) and (min-aspect-ratio:5/3) {
   .hero-photo { object-position:50% 54% }
 }
@@ -255,9 +253,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .school { font-size:clamp(1.2rem,5.25vw,1.6rem); grid-column:1; grid-row:1 }
   .program { grid-column:1 / -1; grid-row:2 }
   .year { grid-column:2; grid-row:1; font-size:1rem }
-  .note { font-size:.9rem }
   .contact h2 { font-size:calc(var(--title-size)*1.55) }
-  .contact .note { max-width:24ch }
 }
 @media (max-height:660px) and (max-width:760px) {
   .hero-copy { padding-block:45px 23px }
@@ -528,6 +524,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .butterfly-profile .legs { transform-origin:29% 78% }
   /* During a turn, the near and far wings pass on either side of the body. */
   .butterfly-profile { transform-style:preserve-3d }
+  .motion.touch-flight .butterfly { transition:opacity .14s ease-out }
   .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
   @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
   .butterfly-open .wing-left  { --fold:18deg }
@@ -972,7 +969,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       <h2 id="education-title" data-reveal>Образование</h2>
       <ul class="schools" role="list">
         <li data-reveal>
-          <p class="school">ВГМУ им. Бурденко</p>
+          <p class="school">Воронежский государственный медицинский университет имени Н. Н. Бурденко</p>
           <p class="program">Учусь в настоящее время.</p>
           <p class="year">2028</p>
         </li>
@@ -987,7 +984,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
           <p class="year">2027</p>
         </li>
         <li data-reveal>
-          <p class="school">Харбинский медицинский университет</p>
+          <p class="school">Стажировка в Китае<br>Харбинский медицинский университет</p>
           <div class="program">
             <p>Краткосрочные курсы по хирургии, акушерству и гинекологии, внутренним болезням и традиционной китайской медицине.</p>
             <a class="certificate-link" href="harbin-2026.pdf" aria-haspopup="dialog" aria-controls="certificate-viewer" aria-label="Открыть сертификат Харбинского медицинского университета">
@@ -1101,8 +1098,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 </svg>
       <h2 id="contact-title" data-reveal>Связь</h2>
       <p data-reveal class="invite">Если вы хотите договориться о встрече, свяжитесь со мной.</p>
-      <button class="pill booking" data-reveal disabled aria-describedby="pending">Запись на сессию<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></button>
-      <p class="note" id="pending" data-reveal>[Уточнить ссылку или контакт для записи]</p>
+      <a class="pill booking" data-reveal href="https://t.me/a26lesya" target="_blank" rel="noopener noreferrer" aria-describedby="session-price">Запись в Telegram<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a>
+      <p class="session-price" id="session-price" data-reveal>50 минут — 1 500 ₽</p>
     </div>
   </div></div>
 </section>
@@ -1883,9 +1880,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return goal-prev >= threshold-margin ? next : prev;
   }
 
-  // Touch: measure everything once in page coordinates. Each flight has its
-  // own clock. Scrolling can shorten it, reverse it or skip a destination.
-  let stops, stopIndex, touchPair, lastTick, lastPosition, photo, textLines;
+  // Scrolling chooses the next heading or waypoint. Only time advances a wingbeat or arc.
+  let stops, stopIndex, touchPair, lastTick, lastPosition, lastMotion, photo, textLines;
   function measureStops(extra) {
     const top = i => groups[i].top-barHeight;
     const rect = document.querySelector('.portrait').getBoundingClientRect();
@@ -1904,8 +1900,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       if (i === 1 && extra) add(i,extra,extra[0].y-viewport*.21);
     });
 
-    // Long passages need clear air between headings. Use the actual rules
-    // and paragraph gaps so a pause never strands a butterfly on a sentence.
+    // Use the spaces between paragraphs as waypoints, with room on either
+    // side to coast while the text scrolls past.
     const gaps = [];
     function gap(id, y, left, right, level = .46, spread = 0) {
       const pair = [left,right].map((x,j) => ({x:x*width,y:y+size*(j ? .26 : .4)+(j ? -spread : spread)}));
@@ -1978,8 +1974,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 
   function takeOff(p,j,stop,now,y,fast) {
     const point = stop.pair[j];
+    p.x = p.screenX;
     p.y = p.screenY;
-    const short = Math.abs(stop.at-y) < 70;
     const continuing = !!p.arc;
     const dx = point.x-p.x;
     const travel = Math.hypot(dx,point.y-y-p.y);
@@ -1990,8 +1986,8 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const room = side < 0 ? Math.min(p.x,point.x) : width-Math.max(p.x,point.x);
     p.arc = {
       x:p.x, y:p.y, lift:p.lift, angle:p.angle,
-      start:now+(fast || continuing ? 0 : j*54), distance:0,
-      duration:(fast || short ? 210 : 365+Math.min(245,travel*.45))+j*48,
+      start:now+(continuing ? 0 : j*(fast ? 72 : 125)),
+      duration:(fast ? 425 : 505)+Math.min(fast ? 190 : 410,travel*.8)+j*56,
       sway:side*Math.min(reach,Math.max(0,room-size)),
       rise:Math.min(viewport*.15,travel*.31)*bend*(j ? .57 : 1),
       phase:Math.random()*tau
@@ -2002,9 +1998,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   // right. Check the displayed position too, even during a sudden reversal.
   function aroundPortrait(x,y,j) {
     const h = (y-photo.top)/photo.height;
-    const before = (photo.top-stops[0].pair[1].y)*.95/photo.height;
+    const before = (photo.top-stops[0].pair[1].y)/photo.height;
     if (h <= -before || h >= 1.05) return x;
-    const guard = smooth((h+before)/(before+.16))*smooth((1.05-h)/.25);
+    // Spread the turn across the approach instead of accelerating sideways
+    // halfway through a fast swipe. Keep clear of the face from here down.
+    const entry = clamp01((h+before)/(before+.2));
+    const guard = (.9*entry+.1*smooth(entry))*smooth((1.05-h)/.25);
     const outside = width*(j ? .76+.06*Math.sin(h*Math.PI) : .17-.045*Math.sin(h*Math.PI));
     return x+guard*((j ? Math.max(outside,x) : Math.min(outside,x))-x);
   }
@@ -2026,12 +2025,15 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const instant = !touchPair || reduce.matches;
     const dt = instant ? 0 : Math.min(.064,Math.max(.001,(now-lastTick)/1000));
     const dy = instant ? 0 : y-lastPosition;
+    if (instant || dy) lastMotion = now;
     lastPosition = y;
     lastTick = now;
     let index = stopIndex ?? 0;
     while (index+1 < stops.length && y >= stops[index+1].down) index++;
     while (index && y < stops[index].up) index--;
     const stop = stops[index];
+    // Coast for a moment after the swipe, then let the frame loop sleep.
+    const glide = stop.title || instant ? 0 : smooth((lastMotion+1850-now)/1100);
     if (instant) touchPair = stop.pair.map((point,j) => ({
       x:point.x,y:point.y-y,angle:j ? -12 : 5,turn:0,lift:0,beat:j*.22,bob:0,fold:0
     }));
@@ -2041,35 +2043,46 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const p = touchPair[j], point = stop.pair[j], node = butterflies[j];
       const destY = point.y-y;
       const departing = !instant && stopIndex !== index;
-      if (departing) {
+      if (departing || (glide && dy && !p.arc)) {
         const fast = Math.abs(dy) > viewport*.18 || (stopIndex != null && Math.abs(stopIndex-index)>1);
         takeOff(p,j,stop,now,y,fast);
       }
       const arc = p.arc;
       const idle = j ? -12 : 5;
       if (arc) {
-        // Time carries a short swipe to completion. The scroll contribution
-        // catches up with a flick without queuing abandoned sections.
-        // The launch position already includes the first scroll event.
-        const scroll = departing ? 0 : Math.max(-viewport*.10,Math.min(viewport*.10,dy));
-        arc.distance += Math.abs(scroll);
-        const t = clamp01((now-arc.start)/arc.duration+arc.distance/(viewport*(j ? .77 : .66)));
+        // The second butterfly stays on its letter until its own launch.
+        if (now < arc.start && !departing) {
+          arc.y = Math.max(size*.84+1.5,arc.y-dy);
+          p.y = arc.y;
+        }
+        const t = clamp01((now-arc.start)/arc.duration);
         const u = smooth(t), bow = 4*u*(1-u);
         const wave = Math.sin(arc.phase+tau*t);
-        const x = arc.x+(point.x-arc.x)*u+bow*(arc.sway+size*.28*wave);
-        const h = arc.y+(destY-arc.y)*u-bow*(arc.rise+size*.29*Math.cos(arc.phase+tau*t));
-        p.y -= scroll*u;
-        const rate = 34+u*24;
+        // Keep moving through the intermediate spaces. The two paths have
+        // different periods and directions and ease back to the gap at rest.
+        const phase = now*(j ? .0043 : .0035)+arc.phase;
+        const drift = glide*u*size;
+        const x = arc.x+(point.x-arc.x)*u+bow*(arc.sway+size*.28*wave)
+          + drift*(j ? .42 : -.34)*Math.sin(phase);
+        const h = arc.y+(destY-arc.y)*u-bow*(arc.rise+size*.29*Math.cos(arc.phase+tau*t))
+          + drift*.54*Math.cos(phase*1.35);
+        // Track the page exactly only on final approach to a letter.
+        if (stop.title && !departing) {
+          const scroll = Math.max(-viewport*.10,Math.min(viewport*.10,dy));
+          p.y -= scroll*smooth((u-.35)/.65);
+        }
+        const rate = stop.title ? 18+32*u : 13;
         approach(p,'x',x,rate,dt);
         approach(p,'y',h,rate,dt);
         const error = Math.hypot(p.x-point.x,p.y-destY);
-        if (t === 1 && error < 1.1) p.arc = null;
+        if (t === 1 && !glide && error < 1.1) p.arc = null;
         const launch = smooth(t/.18);
-        p.lift = (arc.lift+(1-arc.lift)*launch)*(1-smooth((t-.72)/.28)*smooth(1-error/size));
+        const settle = smooth((t-.72)/.28)*smooth(1-error/size);
+        p.lift = (arc.lift+(1-arc.lift)*launch)*(1-settle*(1-glide*.73));
         const bank = Math.atan2(p.xSpeed,260+Math.abs(p.ySpeed)*.36);
         const tilt = idle+p.lift*(bank*(j ? 24 : 38)+wave*7);
         p.angle = arc.angle+(tilt-arc.angle)*launch;
-        p.beat += dt*((j ? 5.7 : 4.9)+p.lift+.38*wave);
+        p.beat += dt*((j ? 4.9 : 4.1)+p.lift+.48*Math.sin(phase));
         p.fold = p.lift*(.5-.5*Math.cos(tau*p.beat));
         p.bob = size*.046*p.lift*Math.sin(tau*(p.beat-.11));
       }
@@ -2086,6 +2099,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       const routed = landed ? p.x : aroundPortrait(p.x,center,j);
       const x = Math.max(size*(.5+.26*p.lift)+3,Math.min(width-size*(.55+.33*p.lift)-4,routed));
       // A reversal starts at the displayed pose even after a huge swipe.
+      p.screenX = x;
       p.screenY = safeY;
       node.classList.toggle('airborne',!landed);
       const contact = stop.title ? 1-smooth(Math.hypot(x-point.x,safeY-destY)/(size*.43)) : 0;
