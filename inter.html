@@ -429,7 +429,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 @media screen {
   [data-lily="botanical"] :is(.hero-top, .panel:not(.hero) .sheet)::before {
     content:""; position:absolute; inset:0; z-index:-2; pointer-events:none;
-    opacity:var(--print-opacity,.76);
+    opacity:var(--print-opacity,.42);
     transform:var(--print-direction,none);
     background:
       url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148 137' fill='none' stroke-linecap='round'>\
@@ -468,10 +468,10 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       </svg>") right bottom / var(--fold-width,clamp(300px,33vw,600px)) auto no-repeat,
       linear-gradient(to bottom right,#f8d3cd,var(--paper-tint,var(--paper)) 52%,#f4baca);
   }
-  .about { --print-direction:scaleX(-1); --print-opacity:.59; --paper-tint:#ffe0d6 }
-  .meeting { --print-direction:rotate(180deg); --print-opacity:.72; --paper-tint:#efc9db }
-  .education { --print-direction:scaleY(-1); --print-opacity:.53; --paper-tint:#ffdfda }
-  .contact { --print-opacity:.88; --paper-tint:#ffdad5; --petal-width:min(44vw,740px); --fold-width:min(48vw,840px) }
+  .about { --print-direction:scaleX(-1); --print-opacity:.32; --paper-tint:#ffe0d6 }
+  .meeting { --print-direction:rotate(180deg); --print-opacity:.40; --paper-tint:#efc9db }
+  .education { --print-direction:scaleY(-1); --print-opacity:.29; --paper-tint:#ffdfda }
+  .contact { --print-opacity:.48; --paper-tint:#ffdad5; --petal-width:min(44vw,740px); --fold-width:min(48vw,840px) }
 }
 @media screen and (max-width:760px) {
   .panel { --petal-width:min(83vw,420px); --fold-width:min(78vw,390px) }
