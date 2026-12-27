@@ -228,11 +228,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     grid-column:1 / -1; margin:0; justify-content:space-between; flex-wrap:wrap;
     gap:0 12px; font-size:clamp(.9375rem,4vw,1.0625rem)
   }
-  .hero-copy { display:block; padding-block:clamp(44px,6.2vh,68px) }
-  .hero-copy h1 { margin-bottom:clamp(25px,3.6vh,45px) }
+  .hero { --hero-height:100vh; --screen:calc(var(--hero-height) - var(--bar)) }
+  .hero-copy { display:block; padding-block:clamp(44px,var(--hero-height) * .062,68px) }
+  .hero-copy h1 { margin-bottom:clamp(25px,var(--hero-height) * .036,45px) }
   .message { font-size:clamp(1.02rem,4.5vw,1.36rem); line-height:1.46 }
   .message a { margin-top:22px }
-  .hero .portrait { min-height:clamp(174px,26vh,330px) }
+  .hero .portrait { min-height:clamp(174px,var(--hero-height) * .26,330px) }
   .hero-photo { object-position:45% 40% }
   .panel:not(:first-child) .wrap { padding-block:clamp(38px,6.5vh,70px) }
   .intro { display:block }
@@ -254,12 +255,10 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   .program { grid-column:1 / -1; grid-row:2 }
   .year { grid-column:2; grid-row:1; font-size:1rem }
   .contact h2 { font-size:calc(var(--title-size)*1.55) }
-}
-@media (max-height:660px) and (max-width:760px) {
-  .hero-copy { padding-block:45px 23px }
-  .hero-copy h1,.message a { margin-block-start:0 }
-  .hero-copy h1 { margin-bottom:18px }
-  .message p { margin-bottom:16px }
+
+  .hero.compact .hero-copy { padding-block:45px 23px }
+  .hero.compact .hero-copy h1 { margin-bottom:18px }
+  .hero.compact .message a { margin-top:16px }
 }
 @media screen and (max-width:760px) {
   .meeting-contact { display:inline-flex; margin-top:24px }
@@ -453,13 +452,13 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 .education .paper-sprig { top:-2vw; bottom:auto; right:-.8vw; width:min(26vw,450px); transform:scaleY(-1); opacity:.13 }
 @media (max-width:760px) {
   .hero .paper-sprig { width:min(43vw,calc(21vw + 76px),182px); right:-1.75vw; bottom:-1.6vw; opacity:.22; transform:none }
+  .hero.compact .paper-sprig { width:min(38vw,120px); bottom:-8px }
   .meeting .paper-sprig { width:min(43vw,258px,max(75px,calc(var(--paper-space,15vh) * 1.26))); bottom:-2vw; opacity:.105 }
   .education .paper-sprig { width:min(35vw,186px); right:-2vw; top:-4vw; opacity:.11 }
   .contact .paper-sprig { width:min(64vw,340px,max(88px,calc(var(--paper-space,22vh) * 1.26))); opacity:.155 }
   :is(.contact,.meeting) .paper-sprig:nth-child(2) { left:-1.5vw; top:-2vw }
 }
 @media (max-width:760px) and (max-height:660px) {
-  .hero .paper-sprig { width:min(38vw,120px); bottom:-8px }
   .meeting .paper-sprig { opacity:.09 }
 }
 /* Fit the stem into the space left by the biography and the topics list. */
@@ -2400,6 +2399,12 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     needsMeasure = false;
     // Rotation may clamp scrollY before resize fires. Use the last rendered position.
     const resized = width !== innerWidth || viewport + barHeight !== innerHeight;
+    // Keep the initial crop and spacing while the phone toolbar slides in or out.
+    // Refit on rotation or a width change. Other sections still use the live viewport.
+    if (innerWidth <= 760 && (width !== innerWidth || (resized && !navigator.maxTouchPoints))) {
+      panels[0].style.setProperty('--hero-height', innerHeight + 'px');
+      panels[0].classList.toggle('compact', innerHeight <= 660);
+    }
     let reading, progress, crossing;
     if (resized && renderedY != null) {
       const top = renderedY + barHeight;
