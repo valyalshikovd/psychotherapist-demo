@@ -487,20 +487,13 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   @keyframes stem-in { from { opacity:0; transform:translateY(8px) scale(.98) } }
   @keyframes flower-in { from { opacity:0; transform:scale(.88) rotate(-5deg) } }
 }
-/* One pair crosses the moving sheets, below the preview controls. */
+/* Keep both butterflies above the text and below the preview controls. */
 .butterfly-flight {
   position:fixed; z-index:8; inset:0; overflow:hidden; pointer-events:none; user-select:none;
   clip-path:inset(var(--bar) 0 0)
 }
-.flight-shift { position:absolute; inset:0; pointer-events:none; transition:opacity .16s ease }
-/* On a scrolling page the photo and sprigs are below the wings,
-   the type and controls above them. Desktop sheets stay isolated. */
-.touch-flight .panel, .touch-flight .sheet { isolation:auto }
-.touch-flight .sheet > .paper-art { z-index:0 }
-.touch-flight .butterfly-flight { z-index:1 }
-.touch-flight .sheet > .wrap, .touch-flight .hero-top { position:relative; z-index:2 }
-.touch-flight .sheet :is(p,li) { text-shadow:0 0 2px var(--paper),0 0 1px var(--paper) }
-.butterfly.airborne .legs { opacity:0 }
+.flight-shift { position:absolute; inset:0; pointer-events:none }
+.butterfly.airborne .legs { transform:scaleY(0) }
 .butterfly {
   position:absolute; top:0; left:0; width:var(--wingspan); aspect-ratio:160/134;
   transform:translate(-150%,-150%); will-change:transform
@@ -518,15 +511,13 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
 }
 /* Independent, small folds at the thorax combine with the flying stroke. */
 @media (prefers-reduced-motion:no-preference) {
-  .butterfly .wing { will-change:transform }
-  .butterfly .legs { will-change:opacity,transform }
+  .butterfly .wing, .butterfly .legs { will-change:transform }
   .butterfly-open .legs { transform-origin:50% 67% }
   .butterfly-profile .legs { transform-origin:29% 78% }
   /* During a turn, the near and far wings pass on either side of the body. */
   .butterfly-profile { transform-style:preserve-3d }
-  .motion.touch-flight .butterfly { transition:opacity .14s ease-out }
   .motion .butterfly-flight { animation:arrive .4s ease-out .38s both }
-  @keyframes arrive { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
+  @keyframes arrive { from { transform:translateY(-5px) } }
   .butterfly-open .wing-left  { --fold:18deg }
   .butterfly-open .wing-right { --fold:-18deg }
   .butterfly-profile .wing-far  { --fold:-7deg }
@@ -1385,7 +1376,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     return shade;
   });
   const coverageBySheet = [];
-  // The butterflies still need the text bounds, even when only flowers animate.
+  // Section geometry supplies waypoints and the flower reveal thresholds.
   const groups = panels.map(panel => ({
     items: [...panel.querySelectorAll('[data-reveal], .meeting-contact')]
   }));
@@ -1755,7 +1746,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         const prev = path[n-1], next = path[n+1];
         if (!prev || !next || Math.min(prev.lift,p.lift,next.lift) < .65) {
           const tuck = smooth(p.lift/.65);
-          feet.push({offset,opacity:round(1-tuck),transform:'scaleY('+round(1-.7*tuck)+')'});
+          feet.push({offset,transform:'scaleY('+round(1-tuck)+')'});
         }
         if (!prev || !next || (p.fold-prev.fold)*(next.fold-p.fold) <= 0) {
           beats.push({offset,p});
@@ -1881,7 +1872,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
 
   // Scrolling chooses the next heading or waypoint. Only time advances a wingbeat or arc.
-  let stops, stopIndex, touchPair, lastTick, lastPosition, lastMotion, photo, textLines;
+  let stops, stopIndex, touchPair, lastTick, lastPosition, lastMotion, photo;
   function measureStops(extra) {
     const top = i => groups[i].top-barHeight;
     const rect = document.querySelector('.portrait').getBoundingClientRect();
@@ -1908,7 +1899,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       gaps.push({id,at:y-level*viewport,pair});
     }
     gap('portrait',photo.top+photo.height*.49,.14,.82,.41,photo.height*.13);
-    textLines = [];
     groups.forEach((group,i) => {
       for (const {item,top:offset,height} of group.lines) {
         const y = top(i)+offset;
@@ -1918,13 +1908,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
         if (item.matches('.schools li:last-child')) gap(item,y,.26,.61,.38);
         if (extra && item.matches('.bio p:nth-of-type(2)') && extra[0].y > viewport*.98)
           gap(item,y+height-10,.76,.89,.34);
-        if (item.matches('.lily, .stalk-frame')) continue;
-        const box = item.getBoundingClientRect();
-        letterRange.selectNodeContents(item);
-        for (const line of letterRange.getClientRects()) {
-          if (!line.width || line.height > size*2) continue;
-          textLines.push({left:line.left,right:line.right,top:y+line.top-box.top,bottom:y+line.bottom-box.top});
-        }
       }
     });
     // A mobile toolbar can resize the viewport many times in one swipe.
@@ -2006,17 +1989,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
     const guard = (.9*entry+.1*smooth(entry))*smooth((1.05-h)/.25);
     const outside = width*(j ? .76+.06*Math.sin(h*Math.PI) : .17-.045*Math.sin(h*Math.PI));
     return x+guard*((j ? Math.max(outside,x) : Math.min(outside,x))-x);
-  }
-
-  // Lighten only the wing passing behind a line. No DOM reads on scroll.
-  function wingOpacity(x,y,j) {
-    const r = size*(j ? .33 : .47);
-    let distance = r*1.65;
-    for (const line of textLines) {
-      if (line.top-y >= distance || y-line.bottom >= distance) continue;
-      distance = Math.min(distance,Math.max(line.left-x,x-line.right,line.top-y,y-line.bottom,0));
-    }
-    return .22+.78*smooth((distance-r*.5)/(r*.63));
   }
 
   function touchFlight(now, position) {
@@ -2102,8 +2074,6 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
       p.screenX = x;
       p.screenY = safeY;
       node.classList.toggle('airborne',!landed);
-      const contact = stop.title ? 1-smooth(Math.hypot(x-point.x,safeY-destY)/(size*.43)) : 0;
-      node.style.opacity = landed ? '' : round(Math.max(contact,wingOpacity(x+(j ? size*.14 : 0),center,j)));
       node.style.transform = transform({...p,x,y:safeY},j,true);
       wings[j].forEach((wing,k) => {
         wing.style.transform = p.arc ? wingTransform(j,k,p) : '';
@@ -2483,11 +2453,7 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
   function applyMotion() {
     touchPair = null;
-    root.classList.toggle('touch-flight', !desktop.matches);
-    for (const node of butterflies) {
-      node.classList.remove('airborne');
-      node.style.removeProperty('opacity');
-    }
+    for (const node of butterflies) node.classList.remove('airborne');
     carrier.classList.remove('in-flight');
     carrier.style.removeProperty('transform');
     for (const pair of wings) pair.forEach(wing => wing.style.removeProperty('transform'));
