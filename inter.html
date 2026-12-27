@@ -424,6 +424,64 @@ h1 { font-size:var(--name-size); line-height:var(--name-leading); letter-spacing
   }
 }
 
+/* Translucent petals, fine veins and paper fibres on the pink areas only.
+   The portrait sits outside .hero-top. The darker sprigs stay above this print. */
+@media screen {
+  [data-lily="botanical"] :is(.hero-top, .panel:not(.hero) .sheet)::before {
+    content:""; position:absolute; inset:0; z-index:-2; pointer-events:none;
+    opacity:var(--print-opacity,.76);
+    transform:var(--print-direction,none);
+    background:
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148 137' fill='none' stroke-linecap='round'>\
+        <path stroke='%23953c5f' opacity='.16' d='M3 47l2-1M19 11l1 2M29 79l1 0M11 120l3 2M63 93l-1 1M71 32l2-1M124 55l-2 2M108 18l3 1M138 93l2 1M54 129l1-2M101 110l-2 0M41 45l2 1M87 71l1-1M132 127l1 1'/>\
+        <path stroke='%23fffbeb' opacity='.55' d='M16 70l3-1M36 21l2 2M28 115l-2 1M54 65l3 0M70 106l3 2M90 10l-2 0M129 37l1-2M113 82l4-1M103 130l1-1M139 8l2 0M7 25l2 1M94 51l1-2M48 98l2 1M77 55l1 1'/>\
+      </svg>") 0 0 / 148px 137px repeat,
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 460 365'>\
+        <path fill='%23fff3df' opacity='.48' d='M0 0H411C403 41 353 90 291 98C183 112 135 62 0 89Z'/>\
+        <path fill='%23e78aab' opacity='.28' d='M0 0H277C252 67 193 122 129 163C68 202 33 262 0 334Z'/>\
+        <path fill='%23fff4e8' opacity='.49' d='M0 0H63C97 45 93 86 136 155C173 216 163 251 197 296C108 277 42 204 0 124Z'/>\
+        <path fill='%23cf80a4' opacity='.22' d='M0 0H35C148 72 268 6 346 155C299 128 207 162 150 140C79 113 69 57 0 41Z'/>\
+        <g fill='none' stroke='%23fff9ed' stroke-width='1.25' opacity='.83'>\
+          <path d='M8 0C129 145 241 27 351 159M26 0C140 111 255 20 351 159M0 20C112 170 235 44 351 159M0 37C92 183 248 69 351 159'/>\
+          <path d='M49 0C181 90 262 15 351 159M71 0C208 63 291 23 351 159M0 56C82 191 235 99 351 159'/>\
+          <path d='M0 82C83 202 113 190 194 297M0 62C105 180 131 203 194 297M33 0C93 72 116 191 194 297M0 12C63 113 143 257 194 297'/>\
+        </g>\
+        <g fill='none' stroke='%23b77186' stroke-width='1.2' opacity='.44'>\
+          <path d='M0 301C124 123 295 163 376 0M0 314C31 268 74 226 119 196M306 83C349 44 369 21 385 0'/>\
+          <path stroke-linecap='round' stroke-width='3' stroke-dasharray='.1 8' d='M0 330Q35 271 102 221M313 90Q368 48 397 0'/>\
+        </g>\
+      </svg>") left top / var(--petal-width,clamp(320px,36vw,640px)) auto no-repeat,
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 460 365'>\
+        <path fill='%23dc85a6' opacity='.32' d='M0 365C72 281 146 313 216 204C268 123 343 152 404 62Q426 29 460 14V365Z'/>\
+        <path fill='%23ffe3c9' opacity='.53' d='M110 365C173 289 280 293 329 226C376 161 354 101 460 70V365Z'/>\
+        <path fill='%23fff8ef' opacity='.52' d='M27 365C98 338 122 260 219 250C278 244 330 242 361 190C336 300 190 345 148 365Z'/>\
+        <path fill='%23d884a7' opacity='.33' d='M195 365C238 334 340 333 401 245C427 207 455 155 460 122V365Z'/>\
+        <g fill='none' stroke='%23fff6e8' stroke-width='1.4' opacity='.85'>\
+          <path d='M31 365C128 302 289 394 361 190M59 365C166 316 283 389 361 190M83 365C213 322 288 385 361 190'/>\
+          <path d='M3 365C119 281 275 395 361 190M0 353C106 259 263 387 361 190M0 333C119 252 265 355 361 190'/>\
+          <path d='M460 47C295 124 442 274 307 365M460 34C265 138 433 263 273 365M460 62C318 116 452 279 339 365'/>\
+        </g>\
+        <g fill='none' stroke='%23b5738a' stroke-width='1.3' opacity='.47'>\
+          <path d='M93 365C246 267 159 92 460 116M321 128Q380 105 460 110'/>\
+          <path stroke-width='3' stroke-linecap='round' stroke-dasharray='.1 8' d='M169 304C217 231 214 73 460 101'/>\
+        </g>\
+      </svg>") right bottom / var(--fold-width,clamp(300px,33vw,600px)) auto no-repeat,
+      linear-gradient(to bottom right,#f8d3cd,var(--paper-tint,var(--paper)) 52%,#f4baca);
+  }
+  .about { --print-direction:scaleX(-1); --print-opacity:.59; --paper-tint:#ffe0d6 }
+  .meeting { --print-direction:rotate(180deg); --print-opacity:.72; --paper-tint:#efc9db }
+  .education { --print-direction:scaleY(-1); --print-opacity:.53; --paper-tint:#ffdfda }
+  .contact { --print-opacity:.88; --paper-tint:#ffdad5; --petal-width:min(44vw,740px); --fold-width:min(48vw,840px) }
+}
+@media screen and (max-width:760px) {
+  .panel { --petal-width:min(83vw,420px); --fold-width:min(78vw,390px) }
+  .hero { --petal-width:min(70vw,340px); --fold-width:min(66vw,310px) }
+  .contact { --petal-width:min(95vw,480px); --fold-width:min(99vw,510px) }
+}
+@media (forced-colors:active) {
+  [data-lily="botanical"] :is(.hero-top, .panel:not(.hero) .sheet)::before { content:none }
+}
+
 /* Clip the botanical ink to the paper above the portrait or to one section.
    Isolated stacking keeps the decorative layer behind selectable text. */
 .hero-top { position:relative; isolation:isolate }
